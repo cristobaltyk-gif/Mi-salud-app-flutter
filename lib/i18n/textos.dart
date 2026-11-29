@@ -1255,6 +1255,11 @@ const Map<String, Map<String, String>> textos = {
     'de': 'Zugriffsstufen konnten nicht geladen werden: {0}',
     'fr': 'Les niveaux d\'accès n\'ont pas pu être chargés : {0}',
   },
+  'El RUT no es válido: revisa el dígito verificador': {
+    'en': 'Invalid RUT: check the verification digit',
+    'de': 'Ungültige RUT: Prüfziffer kontrollieren',
+    'fr': 'RUT invalide : vérifiez le chiffre de contrôle',
+  },
   'Completa nombre, apellidos, RUT y nivel de acceso': {
     'en': 'Fill in first name, last name, RUT and access level',
     'de': 'Vorname, Nachname, RUT und Zugriffsstufe ausfüllen',

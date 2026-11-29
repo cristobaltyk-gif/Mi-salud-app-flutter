@@ -42,13 +42,22 @@ function cambiosAntTexto(){return antCambios.agregar.length||antCambios.archivar
 function nombrePropio(s){return String(s||'').toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())}
 function reloj(){const h=new Date();$('pFecha').textContent=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');$('pHora').textContent=h.toTimeString().slice(0,5)}
 let fichaOriginal={},fichaTrad={},verOriginal=false;
+// RUT: se envía como 12345678-9 (igual que en todo HypokratIA) y se muestra 12.345.678-9
+function rutNorm(r){const l=String(r||'').replace(/[^0-9kK]/g,'').toUpperCase();return l.length>1?l.slice(0,-1)+'-'+l.slice(-1):l}
+function rutValido(r){const n=rutNorm(r);if(!/^[0-9]{1,8}-[0-9K]$/.test(n))return false;const [c,dv]=n.split('-');let s=0,f=2;
+ for(let i=c.length-1;i>=0;i--){s+=parseInt(c[i],10)*f;f=f===7?2:f+1}const e=11-s%11;return dv===(e===11?'0':e===10?'K':String(e))}
+function rutVer(r){const n=rutNorm(r);if(!n.includes('-'))return n;const [c,dv]=n.split('-');return c.replace(/(?=(?:[0-9]{3})+$)(?!^)/g,'.')+'-'+dv}
+Object.assign(I18N.es,{err_rut:'El RUT no es válido: revisa el dígito verificador'});
+Object.assign(I18N.en,{err_rut:'Invalid RUT: check the verification digit'});
+Object.assign(I18N.de,{err_rut:'Ungültige RUT: Prüfziffer kontrollieren'});
+Object.assign(I18N.fr,{err_rut:'RUT invalide : vérifiez le chiffre de contrôle'});
 function idProfesional(){
  if($('esExt').checked){const reg=$('regExt').value.trim().replace(/\s+/g,'');const pais=$('paisExt').value.trim().toUpperCase();
   return (reg.length>=3&&/^[A-Z]{2}$/.test(pais))?'EXT-'+pais+'-'+reg:''}
- return $('rut').value.trim()}
+ const r=$('rut').value;return rutValido(r)?rutNorm(r):''}
 function pintarPaciente(){const p=ficha.paciente||{};
  const nombre=[p.nombre,p.apellido_paterno,p.apellido_materno].filter(Boolean).join(' ');
- $('pNombre').textContent=nombre;$('pRut').textContent=p.rut||'';$('avatar').textContent=(nombre||'P').charAt(0).toUpperCase();
+ $('pNombre').textContent=nombre;$('pRut').textContent=rutVer(p.rut||'');$('avatar').textContent=(nombre||'P').charAt(0).toUpperCase();
  $('pEdad').textContent=edad(p.fecha_nacimiento);$('pSexo').textContent=p.sexo||'—';$('pPrev').textContent=p.prevision||'—';pintarResumen();pintarCie10()}
 // Resumen de antecedentes siempre visible, igual que en la Ficha (alergias, medicamentos habituales, enfermedades crónicas)
 Object.assign(I18N.es,{res_t:'Antecedentes clínicos',r_alergia:'Alergias',r_medicamento_habitual:'Medicamentos habituales',r_enfermedad_cronica:'Enfermedades crónicas',v_alergia:'SIN ALERGIAS CONOCIDAS',v_medicamento_habitual:'Sin medicamentos registrados',v_enfermedad_cronica:'Sin enfermedades crónicas registradas'});
@@ -65,6 +74,7 @@ function pintarResumen(){const caja=$('resumenAnt');if(!caja)return;if(!ficha.pa
   h+='</div>'}
  caja.innerHTML=h+'</div></div>'}
 async function entrar(){$('e1').textContent='';const id=idProfesional();yo={nombre:$('nom').value.trim(),rut:id};
+ if(!$('esExt').checked&&$('rut').value.trim()&&!id){$('e1').textContent=t('err_rut');return}
  if(yo.nombre.length<3||!id){$('e1').textContent=t('err_ident');return}
  try{const j=await post('/api/identificar',yo);fichaOriginal=j.ficha||{};ficha=fichaOriginal;fichaTrad={};verOriginal=false;
   pintarPaciente();$('pProf').textContent=nombrePropio(yo.nombre);reloj();setInterval(reloj,30000);$('ident').hidden=true;

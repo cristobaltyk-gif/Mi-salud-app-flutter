@@ -64,7 +64,7 @@
     <p class="hk-tarjeta-titulo" data-i="ident_t">Identificación del profesional</p>
     <p class="hk-tarjeta-sub" data-i="ident_s">El paciente le comparte su ficha. Su nombre y RUT quedan registrados y se verifican en el RNPI.</p>
     <label class="hk-label" data-i="nombre">Nombre completo</label><input class="hk-input" id="nom" autocomplete="name" placeholder="Dr. Juan Pérez" data-ip="ph_nombre">
-    <div id="campoRut"><label class="hk-label" data-i="rut">RUT</label><input class="hk-input" id="rut" placeholder="12345678-9" onkeydown="if(event.key==='Enter')entrar()"></div>
+    <div id="campoRut"><label class="hk-label" data-i="rut">RUT</label><input class="hk-input" id="rut" placeholder="12.345.678-9" inputmode="text" autocomplete="off" onblur="if(this.value.trim())this.value=rutVer(this.value)" onkeydown="if(event.key==='Enter')entrar()"></div>
     <div id="campoExt" hidden><label class="hk-label" data-i="registro_n">N° de registro profesional</label><input class="hk-input" id="regExt">
     <label class="hk-label" data-i="pais">País</label><input class="hk-input" id="paisExt" placeholder="DE, FR, US…" maxlength="2" style="text-transform:uppercase"></div>
     <label class="hk-check"><input type="checkbox" id="esExt" onchange="$('campoRut').hidden=this.checked;$('campoExt').hidden=!this.checked"><span data-i="extranjero">Profesional extranjero (sin RUT chileno)</span></label>

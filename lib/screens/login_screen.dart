@@ -16,6 +16,7 @@
 /// tipeado ahora se detecta antes de gastar una llamada de red.
 library;
 
+import '../config/rut.dart';
 import 'package:flutter/material.dart';
 import '../i18n/idioma.dart';
 import '../services/auth_service.dart';
@@ -26,13 +27,7 @@ import 'cambiar_clave_screen.dart';
 import 'dashboard_screen.dart';
 import 'desbloquear_screen.dart';
 
-String _normalizarRut(String raw) {
-  final limpio = raw.replaceAll(RegExp(r'[^0-9kK]'), '').toUpperCase();
-  if (limpio.length < 2) return limpio;
-  final cuerpo = limpio.substring(0, limpio.length - 1);
-  final dv = limpio[limpio.length - 1];
-  return '$cuerpo-$dv';
-}
+String _normalizarRut(String raw) => normalizarRut(raw);
 
 bool _isValidRut(String rut) {
   final limpio = rut.replaceAll('.', '').replaceAll('-', '').trim().toUpperCase();
@@ -94,7 +89,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _onRutChanged(String value) {
-    final normalizado = _normalizarRut(value);
+    // Se muestra con puntos (12.345.678-9); se envía sin puntos
+    final normalizado = formatearRut(value);
     if (normalizado != value) {
       _rutController.value = _rutController.value.copyWith(
         text: normalizado,
@@ -104,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _intentarLogin() async {
-    final rut = _rutController.text.trim();
+    final rut = _normalizarRut(_rutController.text);
     final password = _passwordController.text;
     if (rut.isEmpty || password.isEmpty) {
       setState(() => _error = tr('Ingresa tu RUT y tu contraseña'));
@@ -175,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => CambiarClaveScreen(
           claveActual: _passwordController.text,
-          rut: _rutController.text.trim(),
+          rut: _normalizarRut(_rutController.text),
           nombres: AuthService.nombresSesion,
         )),
         (route) => false,

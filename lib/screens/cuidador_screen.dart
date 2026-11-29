@@ -36,6 +36,7 @@
 /// sigue en curso.
 library;
 
+import '../config/rut.dart';
 import 'package:flutter/material.dart';
 import '../i18n/idioma.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -299,12 +300,16 @@ class _NuevaInvitacionSheetState extends State<_NuevaInvitacionSheet> {
       setState(() => _error = tr('Completa nombre, apellidos, RUT y nivel de acceso'));
       return;
     }
+    if (!rutValido(_rutController.text)) {
+      setState(() => _error = tr('El RUT no es válido: revisa el dígito verificador'));
+      return;
+    }
     setState(() { _enviando = true; _error = null; });
     try {
       final invitacion = await CuidadorService.invitar(
         cuidadorNombre: _nombreController.text.trim(),
         cuidadorApellidos: _apellidosController.text.trim(),
-        cuidadorRut: _rutController.text.trim(),
+        cuidadorRut: normalizarRut(_rutController.text),
         nivelAcceso: _nivelSeleccionado!,
         relacion: _relacionController.text.trim().isEmpty ? null : _relacionController.text.trim(),
       );
@@ -389,8 +394,14 @@ class _NuevaInvitacionSheetState extends State<_NuevaInvitacionSheet> {
               decoration: InputDecoration(labelText: tr('Apellidos'), border: OutlineInputBorder())),
           const SizedBox(height: 12),
           TextField(controller: _rutController,
+              onChanged: (v) {
+                final f = formatearRut(v);
+                if (f != v) {
+                  _rutController.value = TextEditingValue(text: f, selection: TextSelection.collapsed(offset: f.length));
+                }
+              },
               decoration: InputDecoration(labelText: tr('RUT del cuidador'),
-                  hintText: '12345678-9', border: OutlineInputBorder())),
+                  hintText: '12.345.678-9', border: OutlineInputBorder())),
           const SizedBox(height: 12),
           TextField(controller: _relacionController,
               decoration: InputDecoration(labelText: tr('Relación (opcional)'),

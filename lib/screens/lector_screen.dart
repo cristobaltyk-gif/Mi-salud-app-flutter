@@ -23,6 +23,7 @@
 ///      quedan sellados en el teléfono y se envían solos al volver la red.
 library;
 
+import '../config/rut.dart';
 import 'dart:async';
 import '../i18n/idioma.dart';
 import 'package:flutter/material.dart';
@@ -468,18 +469,8 @@ class _LectorScreenState extends State<LectorScreen> {
     );
   }
 
-  static String _rutConPuntos(String rut) {
-    final r = rut.replaceAll('.', '').toUpperCase();
-    final partes = r.split('-');
-    if (partes.length != 2 || int.tryParse(partes[0]) == null) return rut;
-    final n = partes[0];
-    final b = StringBuffer();
-    for (var i = 0; i < n.length; i++) {
-      if (i > 0 && (n.length - i) % 3 == 0) b.write('.');
-      b.write(n[i]);
-    }
-    return '$b-${partes[1]}';
-  }
+  static String _rutConPuntos(String rut) => formatearRut(rut);
+
 
   // Dr. / Dra. / Klgo. / Klga. … según el título del RNPI y, si el título no
   // dice el género, según el primer nombre. Si no se puede saber: Dr(a).
