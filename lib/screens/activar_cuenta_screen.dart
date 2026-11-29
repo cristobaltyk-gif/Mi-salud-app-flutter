@@ -12,6 +12,7 @@
 /// el navegador, el paciente vuelve a la app y hace login normal.
 library;
 
+import '../config/rut.dart';
 import 'package:flutter/material.dart';
 import '../i18n/idioma.dart';
 import '../services/auth_service.dart';
@@ -36,7 +37,7 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
   @override
   void initState() {
     super.initState();
-    _rutController = TextEditingController(text: widget.rutInicial ?? '');
+    _rutController = TextEditingController(text: formatearRut(widget.rutInicial ?? ''));
   }
 
   @override
@@ -46,7 +47,7 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
   }
 
   Future<void> _solicitarActivacion() async {
-    final rut = _rutController.text.trim();
+    final rut = normalizarRut(_rutController.text);
 
     if (rut.isEmpty) {
       setState(() => _error = tr('Ingresa tu RUT'));
@@ -93,10 +94,16 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
                 const SizedBox(height: 24),
                 TextField(
                   controller: _rutController,
+                  onChanged: (v) {
+                    final f = formatearRut(v);
+                    if (f != v) {
+                      _rutController.value = TextEditingValue(text: f, selection: TextSelection.collapsed(offset: f.length));
+                    }
+                  },
                   onSubmitted: (_) => _solicitarActivacion(),
                   decoration: InputDecoration(
                     labelText: tr('RUT'),
-                    hintText: '12345678-9',
+                    hintText: '12.345.678-9',
                     prefixIcon: Icon(Icons.badge_outlined),
                     border: OutlineInputBorder(),
                   ),
