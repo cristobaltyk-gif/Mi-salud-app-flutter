@@ -97,6 +97,8 @@ class AppConfig {
   static const String citasLlegueEndpoint = '$citasBase/llegue';
   // Horario fijo en la sala (agenda/horario_fijo.py)
   static const String fijoBase = '$icaBaseUrl/api/paciente/fijo';
+  // Mi progreso: evaluaciones del gimnasio (modules/preparacion/evaluaciones.py)
+  static const String progresoEndpoint = '$icaBaseUrl/api/paciente/progreso';
 
   // --- Endpoints de recordatorios (recordatorios_router.py, prefix /api/recordatorios) ---
   static const String recordatoriosBase = '$backendBaseUrl/api/recordatorios';

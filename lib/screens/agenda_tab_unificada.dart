@@ -23,6 +23,7 @@ import '../services/agenda_service.dart';
 import '../widgets/tarjeta_visita_domicilio.dart';
 import 'agendar_screen.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'mi_progreso_screen.dart';
 
 const _azul = Color(0xFF1A3B8C);
 
@@ -286,6 +287,16 @@ class _AgendaTabUnificadaState extends State<AgendaTabUnificada> {
               onPressed: _marcarLlegada,
               icon: const Icon(Icons.qr_code_scanner),
               label: Text(tr('Marcar mi llegada (QR de recepción)')),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => MiProgresoScreen(rutPaciente: _rut))),
+              icon: const Icon(Icons.show_chart),
+              label: Text(tr('Mi progreso en el gimnasio')),
             ),
           ),
           const SizedBox(height: 24),
