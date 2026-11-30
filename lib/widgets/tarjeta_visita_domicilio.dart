@@ -137,7 +137,7 @@ class TarjetaCita extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text('${cita.fechaCorta} · ${cita.hora}',
+                  child: Text('${cita.fechaCorta} · ${cita.horaVer.isNotEmpty ? cita.horaVer : cita.hora}',
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF1A3B8C))),
                 ),
                 Container(
@@ -171,6 +171,14 @@ class TarjetaCita extends StatelessWidget {
             ),
             if (cita.direccion.isNotEmpty)
               Text('📍 ${cita.direccion}', style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+            if (cita.horarioFijo)
+              Text(tr('🔁 Horario fijo'), style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+            if (cita.paquete != null)
+              Text(trp('🎟 {0}: quedan {1} de {2} sesiones', [
+                cita.paquete!['nombre'].toString(),
+                '${cita.paquete!['saldo']}',
+                '${cita.paquete!['sesiones']}',
+              ]), style: TextStyle(color: Colors.grey[600], fontSize: 13)),
             if (cita.pago == 'efectivo')
               Text(tr('💵 Pago en efectivo al profesional'), style: TextStyle(color: Colors.grey[600], fontSize: 13)),
             if (cita.pago == 'mensual')

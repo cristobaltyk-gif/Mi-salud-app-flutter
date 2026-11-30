@@ -94,6 +94,9 @@ class AppConfig {
       '$citasBase/disponibles?professional=${Uri.encodeQueryComponent(professional)}&fecha=$fecha&tipo=$tipo';
   static const String citasCancelarEndpoint = '$citasBase/cancelar';
   static const String citasReprogramarEndpoint = '$citasBase/reprogramar';
+  static const String citasLlegueEndpoint = '$citasBase/llegue';
+  // Horario fijo en la sala (agenda/horario_fijo.py)
+  static const String fijoBase = '$icaBaseUrl/api/paciente/fijo';
 
   // --- Endpoints de recordatorios (recordatorios_router.py, prefix /api/recordatorios) ---
   static const String recordatoriosBase = '$backendBaseUrl/api/recordatorios';

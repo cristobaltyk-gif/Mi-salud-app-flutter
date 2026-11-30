@@ -81,6 +81,11 @@ class Cita {
   final String motivo; // por qué no se puede cambiar/cancelar
   final bool pagoPendiente;
   final Map<String, dynamic>? seguimiento;
+  // Sala de kinesiología / preparación física
+  final String horaVer;  // "10:00" (hora llega como "10:00#2" si es el cupo 2)
+  final bool sala;
+  final bool horarioFijo;
+  final Map<String, dynamic>? paquete; // {nombre, area, usadas, sesiones, saldo}
 
   Cita({
     required this.fecha,
@@ -98,6 +103,10 @@ class Cita {
     required this.motivo,
     required this.pagoPendiente,
     this.seguimiento,
+    this.horaVer = '',
+    this.sala = false,
+    this.horarioFijo = false,
+    this.paquete,
   });
 
   factory Cita.fromJson(Map<String, dynamic> j) => Cita(
@@ -116,7 +125,18 @@ class Cita {
         motivo: j['motivo']?.toString() ?? '',
         pagoPendiente: j['pago_pendiente'] == true,
         seguimiento: j['seguimiento'] is Map<String, dynamic> ? j['seguimiento'] as Map<String, dynamic> : null,
+        horaVer: j['hora_ver']?.toString() ?? (j['hora']?.toString() ?? '').split('#').first,
+        sala: j['sala'] == true,
+        horarioFijo: j['horario_fijo'] == true,
+        paquete: j['paquete'] is Map<String, dynamic> ? j['paquete'] as Map<String, dynamic> : null,
       );
+
+  /// Día de la semana en inglés (como lo guarda el horario fijo): "monday".
+  String get diaSemana {
+    final d = DateTime.tryParse(fecha);
+    if (d == null) return '';
+    return const ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'][d.weekday - 1];
+  }
 
   /// Fecha legible: "sáb 24 oct".
   String get fechaCorta {
@@ -272,12 +292,18 @@ class AgendaService {
     return porDefecto;
   }
 
+  /// Horarios fijos de la sala de la última carga de citas.
+  static List<HorarioFijo> ultimosFijos = [];
+
   /// Próximas horas del paciente con sesión, o de la persona cuidada.
   static Future<List<Cita>> misCitas({String? rutPaciente}) async {
     final res = await http.get(Uri.parse(AppConfig.citasEndpoint(rutPaciente: rutPaciente)),
         headers: await _headers());
     if (res.statusCode != 200) throw Exception(_error(res, tr('No se pudieron cargar tus horas')));
     final body = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    ultimosFijos = (body['fijos'] as List<dynamic>? ?? [])
+        .map((f) => HorarioFijo.fromJson(f as Map<String, dynamic>))
+        .toList();
     return (body['citas'] as List<dynamic>? ?? [])
         .map((c) => Cita.fromJson(c as Map<String, dynamic>))
         .toList();
@@ -291,6 +317,55 @@ class AgendaService {
     if (res.statusCode != 200) throw Exception(_error(res, tr('No se pudieron cargar las horas')));
     final body = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     return (body['horas'] as List<dynamic>? ?? []).map((h) => h.toString()).toList();
+  }
+
+  // ── Horario fijo en la sala (siempre el mismo día y hora) ──
+  static Future<String> dejarFijo(Cita cita, {String? rutPaciente}) async {
+    final actual = ultimosFijos.where((f) => f.professional == cita.professional).toList();
+    final dias = <Map<String, String>>[
+      if (actual.isNotEmpty)
+        ...actual.first.dias.where((d) => !(d['dia'] == cita.diaSemana && d['hora'] == cita.horaVer)),
+      {'dia': cita.diaSemana, 'hora': cita.horaVer},
+    ];
+    final res = await http.post(Uri.parse(AppConfig.fijoBase),
+        headers: await _headers(),
+        body: jsonEncode({
+          'professional': cita.professional,
+          'dias': dias,
+          if (rutPaciente != null) 'rut_paciente': rutPaciente,
+        }));
+    if (res.statusCode != 200) throw Exception(_error(res, tr('No se pudo dejar el horario fijo')));
+    final b = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    return trp('Horario fijo: {0}. Se reservaron {1} sesiones.', [b['texto']?.toString() ?? '', '${b['reservadas'] ?? 0}']);
+  }
+
+  static Future<void> quitarFijo(HorarioFijo f, {String? rutPaciente}) async {
+    final q = rutPaciente != null ? '?rut_paciente=${Uri.encodeQueryComponent(rutPaciente)}' : '';
+    final res = await http.delete(Uri.parse('${AppConfig.fijoBase}/${f.id}$q'), headers: await _headers());
+    if (res.statusCode != 200) throw Exception(_error(res, tr('No se pudo quitar el horario fijo')));
+  }
+
+  static Future<void> aceptarAlternativa(HorarioFijo f, String fecha, {String? rutPaciente}) async {
+    final res = await http.post(Uri.parse('${AppConfig.fijoBase}/${f.id}/aceptar'),
+        headers: await _headers(),
+        body: jsonEncode({'fecha': fecha, if (rutPaciente != null) 'rut_paciente': rutPaciente}));
+    if (res.statusCode != 200) throw Exception(_error(res, tr('No se pudo reservar esa hora')));
+  }
+
+  /// Llegada con el QR de recepción.
+  static Future<String> marcarLlegada(String codigo, {String? rutPaciente}) async {
+    final res = await http.post(Uri.parse(AppConfig.citasLlegueEndpoint),
+        headers: await _headers(),
+        body: jsonEncode({'codigo': codigo, if (rutPaciente != null) 'rut_paciente': rutPaciente}));
+    if (res.statusCode != 200) throw Exception(_error(res, tr('No se pudo marcar tu llegada')));
+    final b = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    final l = (b['llegadas'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    if (l.isEmpty) return tr('Llegada registrada');
+    final x = l.first;
+    final ses = x['sesion'] as Map<String, dynamic>?;
+    return ses != null
+        ? trp('Llegada registrada: {0}. Sesión {1} de {2} de tu paquete.', [x['profesional'].toString(), '${ses['numero']}', '${ses['sesiones']}'])
+        : trp('Llegada registrada: {0}. Pasa por recepción para el pago.', [x['profesional'].toString()]);
   }
 
   static Future<void> cancelar(Cita cita, {String? rutPaciente}) async {
@@ -356,4 +431,29 @@ class AgendaService {
         .map((c) => CentroAgenda.fromJson(c as Map<String, dynamic>))
         .toList();
   }
+}
+
+
+/// Horario fijo en la sala: "lunes 10:00 y miércoles 10:00".
+class HorarioFijo {
+  final int id;
+  final String professional;
+  final String profesional;
+  final String texto;
+  final List<Map<String, String>> dias;
+  final List<Map<String, dynamic>> avisos; // {fecha, hora, alternativa}
+
+  HorarioFijo({required this.id, required this.professional, required this.profesional,
+      required this.texto, required this.dias, required this.avisos});
+
+  factory HorarioFijo.fromJson(Map<String, dynamic> j) => HorarioFijo(
+        id: (j['id'] as num?)?.toInt() ?? 0,
+        professional: j['professional']?.toString() ?? '',
+        profesional: j['profesional']?.toString() ?? '',
+        texto: j['texto']?.toString() ?? '',
+        dias: (j['dias'] as List<dynamic>? ?? [])
+            .map((d) => {'dia': (d as Map)['dia'].toString(), 'hora': d['hora'].toString()})
+            .toList(),
+        avisos: (j['avisos'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>(),
+      );
 }

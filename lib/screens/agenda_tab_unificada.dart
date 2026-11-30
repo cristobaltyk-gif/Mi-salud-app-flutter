@@ -22,6 +22,7 @@ import '../models/carpeta_activa.dart';
 import '../services/agenda_service.dart';
 import '../widgets/tarjeta_visita_domicilio.dart';
 import 'agendar_screen.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 const _azul = Color(0xFF1A3B8C);
 
@@ -62,6 +63,107 @@ class _AgendaTabUnificadaState extends State<AgendaTabUnificada> {
           ),
         ))
         .then((_) => _cargar());
+  }
+
+  // ── Sala de kinesiología / preparación física ──
+  Future<void> _dejarFijo(Cita cita) async {
+    try {
+      _avisar(await AgendaService.dejarFijo(cita, rutPaciente: _rut));
+      _cargar();
+    } catch (e) {
+      _avisar(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  Future<void> _quitarFijo(HorarioFijo f) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('Quitar horario fijo')),
+        content: Text(trp('Se anularán tus sesiones futuras de {0}.', [f.texto])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Volver'))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Quitar'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await AgendaService.quitarFijo(f, rutPaciente: _rut);
+      _avisar(tr('Horario fijo quitado'));
+      _cargar();
+    } catch (e) {
+      _avisar(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  Future<void> _aceptar(HorarioFijo f, String fecha) async {
+    try {
+      await AgendaService.aceptarAlternativa(f, fecha, rutPaciente: _rut);
+      _avisar(tr('Hora reservada'));
+      _cargar();
+    } catch (e) {
+      _avisar(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  Future<void> _marcarLlegada() async {
+    final codigo = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const _EscanearLlegada()));
+    if (codigo == null || codigo.isEmpty) return;
+    try {
+      _avisar(await AgendaService.marcarLlegada(codigo, rutPaciente: _rut));
+      _cargar();
+    } catch (e) {
+      _avisar(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  Widget _fijos() {
+    final fijos = AgendaService.ultimosFijos;
+    if (fijos.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        Text(tr('Horario fijo'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        for (final f in fijos)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('🔁 ${f.texto}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(f.profesional, style: TextStyle(color: Colors.grey[700], fontSize: 13)),
+                  for (final a in f.avisos) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      a['alternativa'] != null
+                          ? trp('El {0} no hay cupo a las {1}. ¿Te reservo a las {2}?',
+                              [a['fecha'].toString(), a['hora'].toString(), a['alternativa'].toString()])
+                          : trp('El {0} no hay cupo a las {1} ni otra hora libre ese día.',
+                              [a['fecha'].toString(), a['hora'].toString()]),
+                      style: const TextStyle(fontSize: 13, color: Color(0xFFB45309)),
+                    ),
+                    if (a['alternativa'] != null)
+                      TextButton(onPressed: () => _aceptar(f, a['fecha'].toString()), child: Text(tr('Reservar esa hora'))),
+                  ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      style: TextButton.styleFrom(foregroundColor: Colors.red[700]),
+                      onPressed: () => _quitarFijo(f),
+                      child: Text(tr('Quitar horario fijo')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   void _avisar(String texto) {
@@ -115,6 +217,17 @@ class _AgendaTabUnificadaState extends State<AgendaTabUnificada> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (cita.sala && !cita.horarioFijo) ...[
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _dejarFijo(cita),
+              icon: const Icon(Icons.repeat, size: 18),
+              label: Text(tr('Siempre este día y hora')),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         Row(
           children: [
             if (cita.puedeCambiar)
@@ -166,10 +279,19 @@ class _AgendaTabUnificadaState extends State<AgendaTabUnificada> {
             TarjetaOpcion(icono: '💻', titulo: tr('Derma online'), sub: tr('Sin hora, con fotos'),
                 onTap: () => _agendar('online')),
           ]),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _marcarLlegada,
+              icon: const Icon(Icons.qr_code_scanner),
+              label: Text(tr('Marcar mi llegada (QR de recepción)')),
+            ),
+          ),
           const SizedBox(height: 24),
           Text(paraOtro ? trp('Horas agendadas de {0}', [widget.carpeta.nombreMostrar]) : tr('Tus horas agendadas'),
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-          Text(tr('Puedes cambiarlas o cancelarlas hasta 24 horas antes.'),
+          Text(tr('Puedes cambiarlas o cancelarlas hasta 24 horas antes. Kinesiología y gimnasio: hasta que termine tu sesión.'),
               style: TextStyle(fontSize: 12.5, color: Colors.grey[600])),
           const SizedBox(height: 10),
           FutureBuilder<List<Cita>>(
@@ -192,16 +314,20 @@ class _AgendaTabUnificadaState extends State<AgendaTabUnificada> {
               }
               final citas = snap.data ?? [];
               if (citas.isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text(tr('No hay horas agendadas.'),
-                      textAlign: TextAlign.center, style: TextStyle(color: Colors.grey[600])),
-                );
+                return Column(children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(tr('No hay horas agendadas.'),
+                        textAlign: TextAlign.center, style: TextStyle(color: Colors.grey[600])),
+                  ),
+                  _fijos(),
+                ]);
               }
               return Column(
-                children: citas
-                    .map((c) => TarjetaCita(cita: c, onActualizar: _cargar, acciones: _acciones(c)))
-                    .toList(),
+                children: [
+                  ...citas.map((c) => TarjetaCita(cita: c, onActualizar: _cargar, acciones: _acciones(c))),
+                  _fijos(),
+                ],
               );
             },
           ),
@@ -361,6 +487,31 @@ class _CambiarHoraState extends State<_CambiarHora> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Escanea el QR de recepción para marcar la llegada.
+class _EscanearLlegada extends StatefulWidget {
+  const _EscanearLlegada();
+  @override
+  State<_EscanearLlegada> createState() => _EscanearLlegadaState();
+}
+
+class _EscanearLlegadaState extends State<_EscanearLlegada> {
+  bool _listo = false;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('Escanea el QR de recepción'))),
+      body: MobileScanner(onDetect: (capture) {
+        if (_listo || capture.barcodes.isEmpty) return;
+        final v = capture.barcodes.first.rawValue;
+        if (v == null || v.isEmpty) return;
+        _listo = true;
+        Navigator.of(context).pop(v);
+      }),
     );
   }
 }
