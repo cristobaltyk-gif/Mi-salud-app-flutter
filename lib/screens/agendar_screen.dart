@@ -467,10 +467,40 @@ class _CentroDesplegableState extends State<_CentroDesplegable> {
           if (_abierto)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 2),
-              child: Column(children: c.profesionales.map(_tarjetaProfesional).toList()),
+              child: _serviciosDe(c),
             ),
         ],
       ),
+    );
+  }
+
+  /// Al abrir el centro: sus servicios (médico, kinesiología, gimnasio…), cada
+  /// uno con sus profesionales. Mismo orden que la página de reservas.
+  Widget _serviciosDe(CentroAgenda c) {
+    final grupos = <_Servicio, List<ProfesionalAgenda>>{};
+    for (final p in c.profesionales) {
+      grupos.putIfAbsent(_Servicio.de(p.rol), () => []).add(p);
+    }
+    final orden = _Servicio.todos.where(grupos.containsKey).toList();
+    if (orden.length <= 1) {
+      return Column(children: c.profesionales.map(_tarjetaProfesional).toList());
+    }
+    return Column(
+      children: [
+        for (final sv in orden)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ExpansionTile(
+              leading: Text(sv.icono, style: const TextStyle(fontSize: 24)),
+              title: Text(tr(sv.nombre), style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(grupos[sv]!.length == 1
+                  ? grupos[sv]!.first.nombre
+                  : trp('{0} profesionales', ['${grupos[sv]!.length}'])),
+              childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              children: grupos[sv]!.map(_tarjetaProfesional).toList(),
+            ),
+          ),
+      ],
     );
   }
 
@@ -521,4 +551,28 @@ String _miles(int n) {
     b.write(t[i]);
   }
   return b.toString();
+}
+
+
+/// Servicios de un centro (mismo orden y nombres que la web: utils/servicios.js).
+class _Servicio {
+  final String icono;
+  final String nombre;
+  final List<String> roles;
+  const _Servicio(this.icono, this.nombre, this.roles);
+
+  static const todos = [
+    _Servicio('🩺', 'Servicio médico', ['medico']),
+    _Servicio('🦵', 'Kinesiología', ['kine']),
+    _Servicio('🏋️', 'Preparación física y gimnasio', ['preparador']),
+    _Servicio('🧠', 'Psicología', ['psicologo']),
+    _Servicio('🥗', 'Nutrición', ['nutricionista']),
+    _Servicio('🗣️', 'Fonoaudiología', ['fonoaudiologo']),
+    _Servicio('🖐️', 'Terapia ocupacional', ['terapeuta']),
+    _Servicio('💉', 'Enfermería', ['enfermera']),
+    _Servicio('🦷', 'Odontología', ['odontologo']),
+  ];
+
+  static _Servicio de(String rol) =>
+      todos.firstWhere((s) => s.roles.contains(rol.toLowerCase()), orElse: () => todos.first);
 }
