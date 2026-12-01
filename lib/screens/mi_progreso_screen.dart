@@ -13,6 +13,55 @@ import '../i18n/idioma.dart';
 import '../services/http_sesion.dart' as http;
 import '../services/storage_service.dart';
 
+/// Botón bajo "Mi ficha clínica": aparece SOLO si hay evaluaciones del gimnasio.
+class BotonMiProgreso extends StatefulWidget {
+  final String? rutPaciente;
+  const BotonMiProgreso({super.key, this.rutPaciente});
+  @override
+  State<BotonMiProgreso> createState() => _BotonMiProgresoState();
+}
+
+class _BotonMiProgresoState extends State<BotonMiProgreso> {
+  bool _hay = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ver();
+  }
+
+  Future<void> _ver() async {
+    try {
+      final token = await StorageService.obtenerToken();
+      final q = widget.rutPaciente != null ? '?rut_paciente=${Uri.encodeQueryComponent(widget.rutPaciente!)}' : '';
+      final res = await http.get(Uri.parse('${AppConfig.progresoEndpoint}$q'),
+          headers: {if (token != null) 'Authorization': 'Bearer $token'});
+      if (res.statusCode != 200) return;
+      final d = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      final hay = (d['evaluaciones'] as List<dynamic>? ?? []).isNotEmpty;
+      if (mounted && hay) setState(() => _hay = true);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_hay) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Card(
+        child: ListTile(
+          leading: const Text('🏋️', style: TextStyle(fontSize: 28)),
+          title: Text(tr('Mi evaluación del gimnasio'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(tr('Tu progreso en cada evaluación')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => MiProgresoScreen(rutPaciente: widget.rutPaciente))),
+        ),
+      ),
+    );
+  }
+}
+
 class MiProgresoScreen extends StatefulWidget {
   final String? rutPaciente;
   const MiProgresoScreen({super.key, this.rutPaciente});

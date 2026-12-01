@@ -18,6 +18,8 @@ import 'dart:async';
 import '../i18n/idioma.dart';
 import 'dart:io' show SocketException;
 import 'package:flutter/material.dart';
+import '../widgets/llegada_hoy.dart';
+import 'mi_progreso_screen.dart';
 import '../models/evento_clinico.dart';
 import '../services/copia_cifrada_service.dart';
 import '../services/ficha_service.dart';
@@ -105,7 +107,9 @@ class _FichaScreenState extends State<FichaScreen> {
               const SizedBox(height: 4),
               Text(tr('¿Cómo te sientes hoy?'),
                   style: TextStyle(color: const Color(0xFF0F766E), fontSize: 14)),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              const LlegadaHoy(),
+              const SizedBox(height: 4),
               _SeccionAntecedentesCriticos(antecedentes: resumen.antecedentes),
               const SizedBox(height: 12),
               _BotonAcceso(
@@ -120,6 +124,7 @@ class _FichaScreenState extends State<FichaScreen> {
                   ),
                 ),
               ),
+              const BotonMiProgreso(),
             ],
           );
         },

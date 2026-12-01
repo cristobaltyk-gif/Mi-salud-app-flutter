@@ -15,6 +15,7 @@ import '../i18n/idioma.dart';
 import '../models/ficha_cuidado.dart';
 import '../widgets/estado_vacio.dart';
 import 'historial_consultas_cuidado_screen.dart';
+import 'mi_progreso_screen.dart';
 
 class TabFichaCuidado extends StatelessWidget {
   final FichaCuidado ficha;
@@ -127,6 +128,7 @@ class TabFichaCuidado extends StatelessWidget {
           ],
 
           _TarjetaHistorialLink(ficha: ficha, rutPaciente: rutPaciente),
+          BotonMiProgreso(rutPaciente: rutPaciente),
         ],
       );
     }

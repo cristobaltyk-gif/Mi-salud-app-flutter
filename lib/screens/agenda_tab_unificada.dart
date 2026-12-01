@@ -22,8 +22,7 @@ import '../models/carpeta_activa.dart';
 import '../services/agenda_service.dart';
 import '../widgets/tarjeta_visita_domicilio.dart';
 import 'agendar_screen.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
-import 'mi_progreso_screen.dart';
+import '../widgets/llegada_hoy.dart';
 
 const _azul = Color(0xFF1A3B8C);
 
@@ -102,18 +101,6 @@ class _AgendaTabUnificadaState extends State<AgendaTabUnificada> {
     try {
       await AgendaService.aceptarAlternativa(f, fecha, rutPaciente: _rut);
       _avisar(tr('Hora reservada'));
-      _cargar();
-    } catch (e) {
-      _avisar(e.toString().replaceFirst('Exception: ', ''));
-    }
-  }
-
-  Future<void> _marcarLlegada() async {
-    final codigo = await Navigator.of(context)
-        .push<String>(MaterialPageRoute(builder: (_) => const _EscanearLlegada()));
-    if (codigo == null || codigo.isEmpty) return;
-    try {
-      _avisar(await AgendaService.marcarLlegada(codigo, rutPaciente: _rut));
       _cargar();
     } catch (e) {
       _avisar(e.toString().replaceFirst('Exception: ', ''));
@@ -281,24 +268,7 @@ class _AgendaTabUnificadaState extends State<AgendaTabUnificada> {
                 onTap: () => _agendar('online')),
           ]),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _marcarLlegada,
-              icon: const Icon(Icons.qr_code_scanner),
-              label: Text(tr('Marcar mi llegada (QR de recepción)')),
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => MiProgresoScreen(rutPaciente: _rut))),
-              icon: const Icon(Icons.show_chart),
-              label: Text(tr('Mi progreso en el gimnasio')),
-            ),
-          ),
+          LlegadaHoy(key: ValueKey('llegada-$_rut'), rutPaciente: _rut),
           const SizedBox(height: 24),
           Text(paraOtro ? trp('Horas agendadas de {0}', [widget.carpeta.nombreMostrar]) : tr('Tus horas agendadas'),
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
@@ -503,26 +473,3 @@ class _CambiarHoraState extends State<_CambiarHora> {
 }
 
 
-/// Escanea el QR de recepción para marcar la llegada.
-class _EscanearLlegada extends StatefulWidget {
-  const _EscanearLlegada();
-  @override
-  State<_EscanearLlegada> createState() => _EscanearLlegadaState();
-}
-
-class _EscanearLlegadaState extends State<_EscanearLlegada> {
-  bool _listo = false;
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('Escanea el QR de recepción'))),
-      body: MobileScanner(onDetect: (capture) {
-        if (_listo || capture.barcodes.isEmpty) return;
-        final v = capture.barcodes.first.rawValue;
-        if (v == null || v.isEmpty) return;
-        _listo = true;
-        Navigator.of(context).pop(v);
-      }),
-    );
-  }
-}

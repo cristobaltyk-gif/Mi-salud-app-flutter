@@ -86,6 +86,9 @@ class Cita {
   final bool sala;
   final bool horarioFijo;
   final Map<String, dynamic>? paquete; // {nombre, area, usadas, sesiones, saldo}
+  // "Llegué": hora presencial de hoy, desde 1 h antes hasta el término
+  final bool llegadaAbierta;
+  final bool llegadaMarcada;
 
   Cita({
     required this.fecha,
@@ -107,6 +110,8 @@ class Cita {
     this.sala = false,
     this.horarioFijo = false,
     this.paquete,
+    this.llegadaAbierta = false,
+    this.llegadaMarcada = false,
   });
 
   factory Cita.fromJson(Map<String, dynamic> j) => Cita(
@@ -129,6 +134,8 @@ class Cita {
         sala: j['sala'] == true,
         horarioFijo: j['horario_fijo'] == true,
         paquete: j['paquete'] is Map<String, dynamic> ? j['paquete'] as Map<String, dynamic> : null,
+        llegadaAbierta: (j['llegada'] is Map) && (j['llegada'] as Map)['abierta'] == true,
+        llegadaMarcada: (j['llegada'] is Map) && (j['llegada'] as Map)['marcada'] == true,
       );
 
   /// Día de la semana en inglés (como lo guarda el horario fijo): "monday".
