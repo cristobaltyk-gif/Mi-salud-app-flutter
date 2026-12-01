@@ -9,6 +9,7 @@
 library;
 
 import 'dart:convert';
+import 'alarm_service.dart';
 import 'package:intl/intl.dart';
 import '../i18n/idioma.dart';
 import 'http_sesion.dart' as http;
@@ -311,9 +312,12 @@ class AgendaService {
     ultimosFijos = (body['fijos'] as List<dynamic>? ?? [])
         .map((f) => HorarioFijo.fromJson(f as Map<String, dynamic>))
         .toList();
-    return (body['citas'] as List<dynamic>? ?? [])
+    final citas = (body['citas'] as List<dynamic>? ?? [])
         .map((c) => Cita.fromJson(c as Map<String, dynamic>))
         .toList();
+    // Avisos en el teléfono: el día anterior y 1 hora antes de cada hora
+    AlarmService.guardarCitas(rutPaciente ?? 'yo', citas).catchError((_) {});
+    return citas;
   }
 
   /// Horas libres del mismo profesional y tipo para un día (YYYY-MM-DD).

@@ -24,6 +24,7 @@
 library;
 
 import 'dart:convert';
+import 'agenda_service.dart' show Cita;
 import '../i18n/idioma.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -167,6 +168,8 @@ class AlarmService {
 
   static Future<void> _programarLista(List<Recordatorio> recordatorios) async {
     await _plugin.cancelAll();
+    // cancelAll también borra los avisos de horas agendadas: se vuelven a poner
+    await _programarCitasGuardadas();
     final ahora = DateTime.now();
     final tomas = <(Recordatorio, DateTime)>[];
     for (final r in recordatorios) {
@@ -293,6 +296,68 @@ class AlarmService {
   }
 
   static Future<void> cancelarTodas() => _plugin.cancelAll();
+
+  // ── Avisos de horas agendadas (médico, kine, gimnasio, domicilio…) ──
+  // El día anterior a las 19:00 y 1 hora antes. Se guardan por persona
+  // ("yo" o el RUT de quien se cuida) cada vez que se cargan las citas.
+  static const String _prefsCitas = 'misalud_citas_aviso';
+  static const String _prefsCitasIds = 'misalud_citas_aviso_ids';
+
+  static Future<void> guardarCitas(String clave, List<Cita> citas) async {
+    final prefs = await SharedPreferences.getInstance();
+    final todas = Map<String, dynamic>.from(jsonDecode(prefs.getString(_prefsCitas) ?? '{}') as Map);
+    todas[clave] = [
+      for (final c in citas)
+        {'fecha': c.fecha, 'hora': c.horaVer.isNotEmpty ? c.horaVer : c.hora.split('#').first,
+         'profesional': c.profesional, 'propia': clave == 'yo'},
+    ];
+    await prefs.setString(_prefsCitas, jsonEncode(todas));
+    await _programarCitasGuardadas();
+  }
+
+  static Future<void> _programarCitasGuardadas() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final id in prefs.getStringList(_prefsCitasIds) ?? const <String>[]) {
+        await _plugin.cancel(int.tryParse(id) ?? 0);
+      }
+      final todas = Map<String, dynamic>.from(jsonDecode(prefs.getString(_prefsCitas) ?? '{}') as Map);
+      final ahora = tz.TZDateTime.now(tz.local);
+      final ids = <String>[];
+      const detalles = NotificationDetails(
+        android: AndroidNotificationDetails(AppConfig.notifChannelId, AppConfig.notifChannelName,
+            channelDescription: AppConfig.notifChannelDescription,
+            importance: Importance.high, priority: Priority.high),
+        iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+      );
+      for (final lista in todas.values) {
+        for (final c in (lista as List)) {
+          final m = Map<String, dynamic>.from(c as Map);
+          final d = DateTime.tryParse('${m['fecha']} ${m['hora']}');
+          if (d == null) continue;
+          final cuando = tz.TZDateTime.from(d, tz.local);
+          final texto = '${m['hora']} · ${m['profesional']}';
+          final persona = m['propia'] == true ? '' : '${tr('Persona que cuidas')}: ';
+          final avisos = [
+            (tz.TZDateTime(tz.local, d.year, d.month, d.day - 1, 19), tr('📅 Mañana tienes hora'), 1),
+            (cuando.subtract(const Duration(hours: 1)), tr('📅 Tu hora es en 1 hora'), 2),
+          ];
+          for (final (t, titulo, n) in avisos) {
+            if (t.isBefore(ahora)) continue;
+            final id = (('${m['fecha']}${m['hora']}${m['profesional']}$n').hashCode & 0x0fffffff) | 0x40000000;
+            try {
+              await _plugin.zonedSchedule(id, titulo, '$persona$texto', t, detalles,
+                  androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+                  uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+                  payload: 'cita');
+              ids.add('$id');
+            } catch (_) {}
+          }
+        }
+      }
+      await prefs.setStringList(_prefsCitasIds, ids);
+    } catch (_) {}
+  }
 
   static Future<void> cancelar(int recordatorioId) async {
     await _plugin.cancel(recordatorioId);   // id antiguo (una sola alarma)
