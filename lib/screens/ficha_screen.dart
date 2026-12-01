@@ -19,7 +19,7 @@ import '../i18n/idioma.dart';
 import 'dart:io' show SocketException;
 import 'package:flutter/material.dart';
 import '../widgets/llegada_hoy.dart';
-import 'mi_progreso_screen.dart';
+import '../widgets/resumen_salud.dart';
 import '../models/evento_clinico.dart';
 import '../services/copia_cifrada_service.dart';
 import '../services/ficha_service.dart';
@@ -110,7 +110,11 @@ class _FichaScreenState extends State<FichaScreen> {
               const SizedBox(height: 12),
               const LlegadaHoy(),
               const SizedBox(height: 4),
-              _SeccionAntecedentesCriticos(antecedentes: resumen.antecedentes),
+              ResumenSalud(
+                antecedentes: resumen.antecedentes,
+                onVerTodo: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => AntecedentesScreen(antecedentes: resumen.antecedentes))),
+              ),
               const SizedBox(height: 12),
               _BotonAcceso(
                 icono: '📋',
@@ -124,7 +128,6 @@ class _FichaScreenState extends State<FichaScreen> {
                   ),
                 ),
               ),
-              const BotonMiProgreso(),
             ],
           );
         },
@@ -144,131 +147,6 @@ class _FichaScreenState extends State<FichaScreen> {
   }
 }
 
-class _SeccionAntecedentesCriticos extends StatelessWidget {
-  final Map<String, dynamic> antecedentes;
-  const _SeccionAntecedentesCriticos({required this.antecedentes});
-
-  List<dynamic> _items(String key) => antecedentes[key] as List<dynamic>? ?? [];
-
-  @override
-  Widget build(BuildContext context) {
-    final alergias = _items('alergia');
-    final medicamentos = _items('medicamento_habitual');
-    final cronicas = _items('enfermedad_cronica');
-
-    return Card(
-      color: const Color(0xFFFFFDF0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFFDE68A)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text('🏥', style: TextStyle(fontSize: 16)),
-                SizedBox(width: 8),
-                Text(tr('Información médica importante'),
-                    style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF92400E), fontSize: 13)),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _CategoriaCritica(
-              titulo: tr('⚠️ Alergias'),
-              colorTitulo: const Color(0xFFDC2626),
-              items: alergias,
-              colorTarjeta: const Color(0xFFFEF2F2),
-              colorTextoTarjeta: const Color(0xFF991B1B),
-              mensajeVacio: tr('Sin alergias conocidas registradas'),
-            ),
-            const SizedBox(height: 12),
-            _CategoriaCritica(
-              titulo: tr('💊 Medicamentos habituales'),
-              colorTitulo: const Color(0xFF1D4ED8),
-              items: medicamentos,
-              colorTarjeta: const Color(0xFFEFF6FF),
-              colorTextoTarjeta: const Color(0xFF1E40AF),
-              mensajeVacio: tr('Sin medicamentos habituales registrados'),
-            ),
-            const SizedBox(height: 12),
-            _CategoriaCritica(
-              titulo: tr('🩺 Enfermedades crónicas'),
-              colorTitulo: const Color(0xFF065F46),
-              items: cronicas,
-              colorTarjeta: const Color(0xFFF0FDF4),
-              colorTextoTarjeta: const Color(0xFF065F46),
-              mensajeVacio: tr('Sin enfermedades crónicas registradas'),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFEF9C3),
-                  foregroundColor: const Color(0xFF92400E),
-                  side: const BorderSide(color: Color(0xFFFDE68A)),
-                ),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AntecedentesScreen(antecedentes: antecedentes),
-                  ),
-                ),
-                child: Text(tr('Ver todos mis antecedentes →')),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoriaCritica extends StatelessWidget {
-  final String titulo;
-  final Color colorTitulo;
-  final List<dynamic> items;
-  final Color colorTarjeta;
-  final Color colorTextoTarjeta;
-  final String mensajeVacio;
-
-  const _CategoriaCritica({
-    required this.titulo,
-    required this.colorTitulo,
-    required this.items,
-    required this.colorTarjeta,
-    required this.colorTextoTarjeta,
-    required this.mensajeVacio,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(titulo.toUpperCase(),
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold,
-                letterSpacing: 0.8, color: colorTitulo)),
-        const SizedBox(height: 6),
-        if (items.isEmpty)
-          _TarjetaTexto(
-            texto: mensajeVacio,
-            color: const Color(0xFFF8FAFC),
-            colorTexto: const Color(0xFF94A3B8),
-            italica: true,
-          )
-        else
-          ...items.map((it) => _TarjetaTexto(
-                texto: '${(it as Map)['descripcion'] ?? ''}',
-                color: colorTarjeta,
-                colorTexto: colorTextoTarjeta,
-              )),
-      ],
-    );
-  }
-}
 
 class _TarjetaTexto extends StatelessWidget {
   final String texto;

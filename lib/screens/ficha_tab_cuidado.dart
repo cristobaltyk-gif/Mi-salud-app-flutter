@@ -15,7 +15,7 @@ import '../i18n/idioma.dart';
 import '../models/ficha_cuidado.dart';
 import '../widgets/estado_vacio.dart';
 import 'historial_consultas_cuidado_screen.dart';
-import 'mi_progreso_screen.dart';
+import '../widgets/resumen_salud.dart';
 
 class TabFichaCuidado extends StatelessWidget {
   final FichaCuidado ficha;
@@ -74,61 +74,11 @@ class TabFichaCuidado extends StatelessWidget {
           const SizedBox(height: 12),
 
           if (ficha.antecedentes != null) ...[
-            Card(
-              color: const Color(0xFFFFFDF0),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: Color(0xFFFDE68A)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text('🏥', style: TextStyle(fontSize: 15)),
-                        SizedBox(width: 8),
-                        Text(tr('Antecedentes médicos'),
-                            style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF92400E), fontSize: 13)),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    _FilaAntecedente(
-                      titulo: tr('⚠️ ALERGIAS'),
-                      colorTitulo: const Color(0xFFDC2626),
-                      items: ficha.antecedentes!['alergia'] as List<dynamic>? ?? [],
-                      vacio: tr('Sin alergias conocidas'),
-                      colorFondo: const Color(0xFFFEF2F2),
-                      colorTexto: const Color(0xFF991B1B),
-                    ),
-                    const SizedBox(height: 10),
-                    _FilaAntecedente(
-                      titulo: tr('💊 MEDICAMENTOS'),
-                      colorTitulo: const Color(0xFF1D4ED8),
-                      items: ficha.antecedentes!['medicamento_habitual'] as List<dynamic>? ?? [],
-                      vacio: tr('Sin medicamentos habituales'),
-                      colorFondo: const Color(0xFFEFF6FF),
-                      colorTexto: const Color(0xFF1E40AF),
-                    ),
-                    const SizedBox(height: 10),
-                    _FilaAntecedente(
-                      titulo: tr('🩺 CRÓNICAS'),
-                      colorTitulo: const Color(0xFF065F46),
-                      items: ficha.antecedentes!['enfermedad_cronica'] as List<dynamic>? ?? [],
-                      vacio: tr('Sin enfermedades crónicas'),
-                      colorFondo: const Color(0xFFF0FDF4),
-                      colorTexto: const Color(0xFF065F46),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            ResumenSalud(antecedentes: ficha.antecedentes!, rutPaciente: rutPaciente),
             const SizedBox(height: 16),
           ],
 
           _TarjetaHistorialLink(ficha: ficha, rutPaciente: rutPaciente),
-          BotonMiProgreso(rutPaciente: rutPaciente),
         ],
       );
     }
@@ -200,51 +150,3 @@ class _TarjetaHistorialLink extends StatelessWidget {
   }
 }
 
-class _FilaAntecedente extends StatelessWidget {
-  final String titulo;
-  final Color colorTitulo;
-  final List<dynamic> items;
-  final String vacio;
-  final Color colorFondo;
-  final Color colorTexto;
-
-  const _FilaAntecedente({
-    required this.titulo,
-    required this.colorTitulo,
-    required this.items,
-    required this.vacio,
-    required this.colorFondo,
-    required this.colorTexto,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(titulo,
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold,
-                letterSpacing: 0.8, color: colorTitulo)),
-        const SizedBox(height: 4),
-        if (items.isEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(8)),
-            child: Text(vacio,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8),
-                    fontStyle: FontStyle.italic)),
-          )
-        else
-          ...items.map((it) => Container(
-                margin: const EdgeInsets.only(bottom: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                    color: colorFondo, borderRadius: BorderRadius.circular(8)),
-                child: Text('${(it as Map)['descripcion'] ?? ''}',
-                    style: TextStyle(fontSize: 12, color: colorTexto, fontWeight: FontWeight.w500)),
-              )),
-      ],
-    );
-  }
-}
