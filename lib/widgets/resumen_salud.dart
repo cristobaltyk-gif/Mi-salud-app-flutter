@@ -23,7 +23,8 @@ class ResumenSalud extends StatefulWidget {
   final Map<String, dynamic> antecedentes;
   final String? rutPaciente;
   final VoidCallback? onVerTodo;
-  const ResumenSalud({super.key, required this.antecedentes, this.rutPaciente, this.onVerTodo});
+  final bool propia; // false: ficha de alguien que se cuida ("sus antecedentes")
+  const ResumenSalud({super.key, required this.antecedentes, this.rutPaciente, this.onVerTodo, this.propia = true});
   @override
   State<ResumenSalud> createState() => _ResumenSaludState();
 }
@@ -111,9 +112,38 @@ class _ResumenSaludState extends State<ResumenSalud> {
             if (nada)
               _linea(tr('Sin alergias, medicamentos ni enfermedades crónicas registradas'))
             else ...[
-              alergias.isEmpty
-                  ? _linea(tr('⚠️ Sin alergias conocidas'))
-                  : _linea('⚠️ ${tr('Alergias')}: ${alergias.join(', ')}', color: const Color(0xFFB91C1C), fuerte: true),
+              if (alergias.isEmpty)
+                _linea(tr('Sin alergias conocidas'))
+              else
+                // Con alergias: franja roja bien visible (es lo primero que importa en una urgencia)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEE2E2),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFDC2626), width: 1.5),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('⚠️', style: TextStyle(fontSize: 22)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(tr('ALÉRGICO A'),
+                                style: const TextStyle(color: Color(0xFF991B1B), fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
+                            Text(alergias.join(', '),
+                                style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 17, fontWeight: FontWeight.w800)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               if (meds.isNotEmpty) _linea('💊 ${meds.join(', ')}', color: const Color(0xFF1E40AF)),
               if (cronicas.isNotEmpty) _linea('🩺 ${cronicas.join(', ')}', color: const Color(0xFF065F46)),
             ],
@@ -139,7 +169,8 @@ class _ResumenSaludState extends State<ResumenSalud> {
             if (widget.onVerTodo != null)
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: widget.onVerTodo, child: Text(tr('Ver todos mis antecedentes →'))),
+                child: TextButton(onPressed: widget.onVerTodo,
+                    child: Text(widget.propia ? tr('Ver todos mis antecedentes →') : tr('Ver todos sus antecedentes →'))),
               ),
           ],
         ),

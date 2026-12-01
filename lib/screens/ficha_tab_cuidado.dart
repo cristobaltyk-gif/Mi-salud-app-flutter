@@ -16,6 +16,7 @@ import '../models/ficha_cuidado.dart';
 import '../widgets/estado_vacio.dart';
 import 'historial_consultas_cuidado_screen.dart';
 import '../widgets/resumen_salud.dart';
+import 'ficha_screen.dart' show AntecedentesScreen;
 
 class TabFichaCuidado extends StatelessWidget {
   final FichaCuidado ficha;
@@ -74,7 +75,13 @@ class TabFichaCuidado extends StatelessWidget {
           const SizedBox(height: 12),
 
           if (ficha.antecedentes != null) ...[
-            ResumenSalud(antecedentes: ficha.antecedentes!, rutPaciente: rutPaciente),
+            ResumenSalud(
+              antecedentes: ficha.antecedentes!,
+              rutPaciente: rutPaciente,
+              propia: false,
+              onVerTodo: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => AntecedentesScreen(antecedentes: ficha.antecedentes!))),
+            ),
             const SizedBox(height: 16),
           ],
 
