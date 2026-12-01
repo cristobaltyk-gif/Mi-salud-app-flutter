@@ -359,20 +359,33 @@ class AgendaService {
     if (res.statusCode != 200) throw Exception(_error(res, tr('No se pudo reservar esa hora')));
   }
 
-  /// Llegada con el QR de recepción.
-  static Future<String> marcarLlegada(String codigo, {String? rutPaciente}) async {
+  /// Llegada con el QR de recepción. Devuelve (texto, quedóComoLlegada).
+  /// Queda como llegada si ya pagó, si es un control sin costo confirmado o si
+  /// le quedan sesiones del paquete; si no, debe pasar por secretaría.
+  static Future<(String, bool)> marcarLlegada(String codigo, {String? rutPaciente}) async {
     final res = await http.post(Uri.parse(AppConfig.citasLlegueEndpoint),
         headers: await _headers(),
         body: jsonEncode({'codigo': codigo, if (rutPaciente != null) 'rut_paciente': rutPaciente}));
     if (res.statusCode != 200) throw Exception(_error(res, tr('No se pudo marcar tu llegada')));
     final b = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     final l = (b['llegadas'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
-    if (l.isEmpty) return tr('Llegada registrada');
+    if (l.isEmpty) return (tr('Llegada registrada'), true);
     final x = l.first;
+    if (x['estado'] == 'secretaria') {
+      return (
+        x['motivo'] == 'sin_sesiones'
+            ? tr('Se terminaron las sesiones de tu paquete. Pasa por secretaría antes de tu hora.')
+            : tr('Pasa por secretaría para pagar antes de tu hora.'),
+        false
+      );
+    }
     final ses = x['sesion'] as Map<String, dynamic>?;
-    return ses != null
-        ? trp('Llegada registrada: {0}. Sesión {1} de {2} de tu paquete.', [x['profesional'].toString(), '${ses['numero']}', '${ses['sesiones']}'])
-        : trp('Llegada registrada: {0}. Pasa por recepción para el pago.', [x['profesional'].toString()]);
+    return (
+      ses != null
+          ? trp('Llegada registrada: {0}. Sesión {1} de {2} de tu paquete.', [x['profesional'].toString(), '${ses['numero']}', '${ses['sesiones']}'])
+          : trp('Llegada registrada: {0}.', [x['profesional'].toString()]),
+      true
+    );
   }
 
   static Future<void> cancelar(Cita cita, {String? rutPaciente}) async {

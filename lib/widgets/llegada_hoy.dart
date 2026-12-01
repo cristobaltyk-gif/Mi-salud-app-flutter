@@ -21,6 +21,7 @@ class LlegadaHoy extends StatefulWidget {
 class _LlegadaHoyState extends State<LlegadaHoy> {
   Cita? _cita;
   String? _listo;
+  bool _llego = true;
 
   @override
   void initState() {
@@ -43,8 +44,8 @@ class _LlegadaHoyState extends State<LlegadaHoy> {
         .push<String>(MaterialPageRoute(builder: (_) => const EscanearQrLlegada()));
     if (codigo == null || codigo.isEmpty || !mounted) return;
     try {
-      final msg = await AgendaService.marcarLlegada(codigo, rutPaciente: widget.rutPaciente);
-      if (mounted) setState(() => _listo = msg);
+      final (msg, llego) = await AgendaService.marcarLlegada(codigo, rutPaciente: widget.rutPaciente);
+      if (mounted) setState(() { _listo = msg; _llego = llego; });
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -57,11 +58,12 @@ class _LlegadaHoyState extends State<LlegadaHoy> {
   Widget build(BuildContext context) {
     if (_listo != null) {
       return Card(
-        color: const Color(0xFFF0FDF4),
+        color: _llego ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text('✅ $_listo\n${tr('Te llamarán por la pantalla.')}',
-              style: const TextStyle(color: Color(0xFF166534), fontWeight: FontWeight.w600)),
+          child: Text(_llego ? '✅ $_listo\n${tr('Te llamarán por la pantalla.')}' : '🧾 $_listo',
+              style: TextStyle(
+                  color: _llego ? const Color(0xFF166534) : const Color(0xFF92400E), fontWeight: FontWeight.w600)),
         ),
       );
     }
