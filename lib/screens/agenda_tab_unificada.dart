@@ -23,6 +23,7 @@ import '../services/agenda_service.dart';
 import '../widgets/tarjeta_visita_domicilio.dart';
 import 'agendar_screen.dart';
 import '../widgets/llegada_hoy.dart';
+import 'ipo_screen.dart';
 
 const _azul = Color(0xFF1A3B8C);
 
@@ -267,6 +268,20 @@ class _AgendaTabUnificadaState extends State<AgendaTabUnificada> {
             TarjetaOpcion(icono: '💻', titulo: tr('Derma online'), sub: tr('Sin hora, con fotos'),
                 onTap: () => _agendar('online')),
           ]),
+          if (!paraOtro) ...[
+            const SizedBox(height: 12),
+            // Ipo: dolor → exámenes (orden a la ficha); desde él, Sophia o Ica
+            Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                leading: const Text('🦴', style: TextStyle(fontSize: 30)),
+                title: Text(tr('¿Te duele algo?'), style: const TextStyle(fontWeight: FontWeight.w800, color: _azul)),
+                subtitle: Text(tr('Ipo te pregunta, te propone los exámenes y te deja la orden.')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IpoScreen())),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           LlegadaHoy(key: ValueKey('llegada-$_rut'), rutPaciente: _rut),
           const SizedBox(height: 24),
