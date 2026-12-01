@@ -505,7 +505,8 @@ class _ConsultasScreenState extends State<ConsultasScreen> {
 
 class AntecedentesScreen extends StatelessWidget {
   final Map<String, dynamic> antecedentes;
-  const AntecedentesScreen({super.key, required this.antecedentes});
+  final String? titulo;
+  const AntecedentesScreen({super.key, required this.antecedentes, this.titulo});
 
   static const _categorias = [
     ('enfermedad_cronica', '🩺 Enfermedades crónicas', 'Sin enfermedades crónicas registradas'),
@@ -519,7 +520,7 @@ class AntecedentesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Mis antecedentes'))),
+      appBar: AppBar(title: Text(titulo ?? tr('Mis antecedentes'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: _categorias.map((cat) {

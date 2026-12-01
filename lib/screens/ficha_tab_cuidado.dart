@@ -80,7 +80,7 @@ class TabFichaCuidado extends StatelessWidget {
               rutPaciente: rutPaciente,
               propia: false,
               onVerTodo: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => AntecedentesScreen(antecedentes: ficha.antecedentes!))),
+                  builder: (_) => AntecedentesScreen(antecedentes: ficha.antecedentes!, titulo: tr('Sus antecedentes')))),
             ),
             const SizedBox(height: 16),
           ],
