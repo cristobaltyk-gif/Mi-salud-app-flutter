@@ -28,8 +28,17 @@ import '../services/http_sesion.dart' as http;
 import '../services/storage_service.dart';
 
 class IpoScreen extends StatefulWidget {
-  const IpoScreen({super.key});
-  static const String url = 'https://app.icarticular.cl/?modo=app&motivo=dolor';
+  /// motivo "dolor": Ipo. "profundizar": Sophia explica con evidencia el
+  /// diagnóstico y el tratamiento de una atención (sin nombre ni RUT).
+  final String motivo;
+  final String diagnostico;
+  final String tratamiento;
+  const IpoScreen({super.key, this.motivo = 'dolor', this.diagnostico = '', this.tratamiento = ''});
+
+  /// Sophia, para profundizar en una atención
+  const IpoScreen.sophia({super.key, required this.diagnostico, this.tratamiento = ''}) : motivo = 'profundizar';
+
+  static const String base = 'https://app.icarticular.cl/?modo=app&motivo=';
   @override
   State<IpoScreen> createState() => _IpoScreenState();
 }
@@ -49,7 +58,7 @@ class _IpoScreenState extends State<IpoScreen> {
       ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) {
         if (mounted) setState(() => _cargando = false);
       }))
-      ..loadRequest(Uri.parse(IpoScreen.url));
+      ..loadRequest(Uri.parse('${IpoScreen.base}${widget.motivo}'));
     // Que Ipo pueda hablar sin que el paciente toque "Comenzar"
     final plataforma = _web.platform;
     if (plataforma is AndroidWebViewController) {
@@ -114,6 +123,10 @@ class _IpoScreenState extends State<IpoScreen> {
     final token = await StorageService.obtenerToken();
     final h = {if (token != null) 'Authorization': 'Bearer $token', 'Content-Type': 'application/json'};
     final datos = <String, dynamic>{'quien': 'HypokratIA'};
+    if (widget.diagnostico.isNotEmpty) {
+      datos['diagnostico'] = widget.diagnostico;
+      datos['tratamiento'] = widget.tratamiento;
+    }
     try {
       final r = await http.get(Uri.parse(AppConfig.meEndpoint), headers: h);
       if (r.statusCode == 200) {
@@ -181,7 +194,7 @@ class _IpoScreenState extends State<IpoScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Ipo · dolor y exámenes'))),
+      appBar: AppBar(title: Text(widget.motivo == 'profundizar' ? tr('Sophia · evidencia científica') : tr('Ipo · dolor y exámenes'))),
       body: Stack(
         children: [
           WebViewWidget(controller: _web),

@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:open_file/open_file.dart';
 import '../models/evento_clinico.dart';
 import '../services/ficha_service.dart';
+import 'ipo_screen.dart';
 
 class EventoDetalleScreen extends StatelessWidget {
   final EventoClinico evento;
@@ -120,11 +121,23 @@ class EventoDetalleScreen extends StatelessWidget {
     );
   }
 
+  // Lo que el médico indicó, para que Sophia lo explique junto al diagnóstico
+  String _tratamiento() {
+    final c = evento.contenido;
+    final t = [c.indicaciones, c.planTratamiento, c.ordenKinesiologia, c.indicacionQuirurgica]
+        .map((x) => x.trim()).where((x) => x.isNotEmpty).join('\n');
+    return t.length > 3000 ? t.substring(0, 3000) : t;
+  }
+
   void _abrirExplicacion(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _ExplicacionEventoSheet(eventoId: evento.id),
+      builder: (_) => _ExplicacionEventoSheet(
+        eventoId: evento.id,
+        diagnostico: evento.contenido.diagnostico.trim(),
+        tratamiento: _tratamiento(),
+      ),
     );
   }
 }
@@ -284,7 +297,9 @@ class _GaleriaFotosState extends State<_GaleriaFotos> {
 
 class _ExplicacionEventoSheet extends StatefulWidget {
   final int eventoId;
-  const _ExplicacionEventoSheet({required this.eventoId});
+  final String diagnostico;
+  final String tratamiento;
+  const _ExplicacionEventoSheet({required this.eventoId, this.diagnostico = '', this.tratamiento = ''});
 
   @override
   State<_ExplicacionEventoSheet> createState() => _ExplicacionEventoSheetState();
@@ -341,6 +356,23 @@ class _ExplicacionEventoSheetState extends State<_ExplicacionEventoSheet> {
                     child: Text(_error!, style: TextStyle(color: Colors.red[700]))),
               if (!_terminado && _error == null)
                 const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
+              if (_terminado && widget.diagnostico.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        final nav = Navigator.of(context);
+                        nav.pop();
+                        nav.push(MaterialPageRoute(builder: (_) => IpoScreen.sophia(
+                            diagnostico: widget.diagnostico, tratamiento: widget.tratamiento)));
+                      },
+                      icon: const Icon(Icons.travel_explore),
+                      label: Text(tr('Profundizar con Sophia')),
+                    ),
+                  ),
+                ),
             ],
           ),
         );
