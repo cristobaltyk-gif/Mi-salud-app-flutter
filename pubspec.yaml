@@ -39,6 +39,8 @@ dependencies:
   # --- Agendar hora: abre la página de reservas del centro en el navegador ---
   url_launcher: ^6.3.1
   webview_flutter: ^4.10.0
+  webview_flutter_android: ^4.3.0     # Ipo: dejar sonar su voz sin toque (parte solo, sin "Comenzar")
+  speech_to_text: ^7.0.0              # Ipo: el teléfono escucha y le pasa el texto (la vista web no tiene micrófono)
 dev_dependencies:
   flutter_test:
     sdk: flutter
