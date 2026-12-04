@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:open_file/open_file.dart';
 import '../models/evento_clinico.dart';
 import '../services/ficha_service.dart';
+import 'package:http/http.dart' as http;
 import 'ipo_screen.dart';
 
 class EventoDetalleScreen extends StatelessWidget {
@@ -313,6 +314,11 @@ class _ExplicacionEventoSheetState extends State<_ExplicacionEventoSheet> {
   @override
   void initState() {
     super.initState();
+    // Sophia (y EvidenciaMed) duermen sin uso: se despiertan mientras se lee la explicación,
+    // para que "Profundizar con Sophia" responda a la primera
+    if (widget.diagnostico.isNotEmpty) {
+      http.get(Uri.parse('https://sophia-api.hipokratia.health/ping')).catchError((_) => http.Response('', 0));
+    }
     FichaService.explicarEvento(widget.eventoId).listen(
       (evento) {
         if (!mounted) return;
