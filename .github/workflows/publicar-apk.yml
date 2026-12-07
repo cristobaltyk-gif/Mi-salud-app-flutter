@@ -22,7 +22,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Versión (pubspec.yaml)
         id: v
-        run: echo "version=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')" >> "$GITHUB_OUTPUT"
       - name: Descargar el APK
         run: |
           curl -fL --retry 3 -o "app-release-universal.apk" "${{ inputs.apk_url }}"
