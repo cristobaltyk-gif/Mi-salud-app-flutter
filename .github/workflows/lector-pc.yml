@@ -41,4 +41,4 @@ jobs:
             Programa para el PC de la consulta. Bajar **LectorHypokratIA.exe** y ejecutarlo.
             Windows puede avisar "Windows protegió su PC": tocar **Más información → Ejecutar de todas formas**.
           files: herramientas/lector_pc/dist/LectorHypokratIA.exe
-          make_latest: true
+          make_latest: false
