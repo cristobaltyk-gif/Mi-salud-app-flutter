@@ -1,0 +1,39 @@
+# Publica el APK de la app HypokratIA (armado y firmado en Codemagic) como release de GitHub.
+# El botón "Descargar la app" de las páginas (portal-api.../api/app/descargar) entrega siempre
+# el .apk de la release más nueva que tenga uno.
+#
+# Uso: Actions → "Publicar APK" → Run workflow → pegar el link de descarga del APK de Codemagic.
+name: Publicar APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "Link de descarga del .apk (artefacto de Codemagic)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versión (pubspec.yaml)
+        id: v
+        run: echo "version=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')" >> "$GITHUB_OUTPUT"
+      - name: Descargar el APK
+        run: |
+          curl -fL --retry 3 -o "app-release-universal.apk" "${{ inputs.apk_url }}"
+          # que sea realmente un APK (zip)
+          head -c 2 app-release-universal.apk | grep -q PK
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.v.outputs.version }}"
+          gh release delete "$TAG" -y --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" app-release-universal.apk \
+            --title "HypokratIA ${{ steps.v.outputs.version }}" \
+            --notes "App HypokratIA para Android, versión ${{ steps.v.outputs.version }}." --latest
