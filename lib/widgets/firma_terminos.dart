@@ -122,3 +122,91 @@ class _FirmaTerminosState extends State<_FirmaTerminos> {
     );
   }
 }
+
+/// Aviso (una sola vez) para compartir los datos con los centros HypokratIA.
+/// Casillas sin marcar de antemano: el consentimiento debe ser explícito.
+/// "Ahora no" también queda como respuesta; se cambia después en "Mis datos" del Portal.
+Future<void> pedirCompartirCentros(BuildContext context, AvisoCompartir aviso) async {
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _CompartirCentros(aviso: aviso),
+  );
+}
+
+class _CompartirCentros extends StatefulWidget {
+  final AvisoCompartir aviso;
+  const _CompartirCentros({required this.aviso});
+  @override
+  State<_CompartirCentros> createState() => _CompartirCentrosState();
+}
+
+class _CompartirCentrosState extends State<_CompartirCentros> {
+  bool _contacto = false;
+  bool _clinica = false;
+  bool _enviando = false;
+  String? _error;
+
+  Future<void> _responder(bool contacto, bool clinica) async {
+    setState(() { _enviando = true; _error = null; });
+    try {
+      await CompartirService.responder(contacto: contacto, clinica: clinica);
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  Widget _casilla(String texto, bool valor, ValueChanged<bool> cambiar) => CheckboxListTile(
+        value: valor,
+        onChanged: _enviando ? null : (v) => cambiar(v ?? false),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: Text(texto, style: const TextStyle(fontSize: 14.5, height: 1.35)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.aviso;
+    return AlertDialog(
+      title: Text(a.titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(a.intro, style: const TextStyle(fontSize: 14.5, height: 1.45)),
+          const SizedBox(height: 8),
+          _casilla(a.contacto, _contacto, (v) => setState(() => _contacto = v)),
+          _casilla(a.clinica, _clinica, (v) => setState(() => _clinica = v)),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFF0FDFA), borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF99F6E4))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('Tu tranquilidad es primero'),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF134E4A))),
+              const SizedBox(height: 6),
+              ...a.garantias.map((g) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('• $g', style: const TextStyle(fontSize: 13.5, height: 1.4)),
+                  )),
+            ]),
+          ),
+          if (_error != null) Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: _enviando ? null : () => _responder(false, false), child: Text(tr('Ahora no'))),
+        FilledButton(
+          onPressed: _enviando || (!_contacto && !_clinica) ? null : () => _responder(_contacto, _clinica),
+          child: Text(_enviando ? tr('Guardando…') : tr('Compartir')),
+        ),
+      ],
+    );
+  }
+}

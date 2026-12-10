@@ -73,6 +73,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _cargarCuidados();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!await _revisarTerminos()) return;
+      await _ofrecerCompartirCentros();
       await _ofrecerHuellaAlEntrar();
     });
   }
@@ -143,6 +144,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       (route) => false,
     );
     return false;
+  }
+
+  /// Compartir con los centros HypokratIA: se pregunta una sola vez (contratos_service.dart).
+  Future<void> _ofrecerCompartirCentros() async {
+    final aviso = await CompartirService.pendiente();
+    if (aviso == null || !mounted) return;
+    await pedirCompartirCentros(context, aviso);
   }
 
   Future<void> _ofrecerHuellaAlEntrar() async {
