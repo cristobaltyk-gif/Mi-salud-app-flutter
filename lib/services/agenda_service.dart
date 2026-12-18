@@ -93,7 +93,6 @@ class Cita {
   // Telemedicina: cuándo abre y cierra la sala (lo decide el servidor)
   final DateTime? salaAbre;
   final DateTime? salaCierra;
-  final String salaEstado; // abierta | en_consulta | esperando_autorizacion | paciente_atrasado | medico_atrasado
 
   Cita({
     required this.fecha,
@@ -119,7 +118,6 @@ class Cita {
     this.llegadaMarcada = false,
     this.salaAbre,
     this.salaCierra,
-    this.salaEstado = '',
   });
 
   /// Telemedicina: la sala está abierta ahora (10 min antes hasta que se atiende o pasan 2 h).
@@ -153,7 +151,6 @@ class Cita {
         llegadaMarcada: (j['llegada'] is Map) && (j['llegada'] as Map)['marcada'] == true,
         salaAbre: (j['sala_video'] is Map) ? DateTime.tryParse('${(j['sala_video'] as Map)['abre']}') : null,
         salaCierra: (j['sala_video'] is Map) ? DateTime.tryParse('${(j['sala_video'] as Map)['cierra']}') : null,
-        salaEstado: (j['sala_video'] is Map) ? '${(j['sala_video'] as Map)['estado'] ?? ''}' : '',
       );
 
   /// Día de la semana en inglés (como lo guarda el horario fijo): "monday".

@@ -215,22 +215,6 @@ class BotonEntrarVideo extends StatefulWidget {
 class _BotonEntrarVideoState extends State<BotonEntrarVideo> {
   Timer? _reloj;
 
-  /// Cómo va la consulta (lo calcula el servidor): atrasos desde 5 minutos después de la hora.
-  String _aviso(String estado) {
-    switch (estado) {
-      case 'paciente_atrasado':
-        return tr('⏰ Vas atrasado: entra ya, el profesional te autorizará.');
-      case 'esperando_autorizacion':
-        return tr('⏳ Esperando que el profesional te autorice a entrar.');
-      case 'medico_atrasado':
-        return tr('⏰ El profesional viene atrasado. Espera un momento.');
-      case 'en_consulta':
-        return tr('🎥 En consulta');
-      default:
-        return '';
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -267,12 +251,6 @@ class _BotonEntrarVideoState extends State<BotonEntrarVideo> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(tr('Se habilita 10 minutos antes de tu hora.'),
                 style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-          ),
-        if (abierta && _aviso(widget.cita.salaEstado).isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(_aviso(widget.cita.salaEstado),
-                style: const TextStyle(color: Color(0xFF9A3412), fontSize: 13, fontWeight: FontWeight.w600)),
           ),
       ],
     );
