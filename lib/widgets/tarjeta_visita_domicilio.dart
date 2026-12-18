@@ -7,10 +7,13 @@
 /// Son citas, no ficha clínica.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../i18n/idioma.dart';
 import '../services/agenda_service.dart';
 import '../screens/reserva_web_screen.dart';
+import '../screens/consulta_video_screen.dart';
 
 /// Visita a domicilio: estado, código para el profesional, tiempo de llegada
 /// y botón al mapa de seguimiento (se abre dentro de la app).
@@ -113,7 +116,9 @@ class TarjetaCita extends StatelessWidget {
   final Future<void> Function() onActualizar;
   /// Botones de abajo (Cambiar hora / Cancelar) — solo en la pestaña Agenda.
   final Widget? acciones;
-  const TarjetaCita({super.key, required this.cita, required this.onActualizar, this.acciones});
+  /// Hora del propio paciente (no de alguien a quien cuida): solo él entra a su videollamada.
+  final bool propia;
+  const TarjetaCita({super.key, required this.cita, required this.onActualizar, this.acciones, this.propia = true});
 
   @override
   Widget build(BuildContext context) {
@@ -183,6 +188,10 @@ class TarjetaCita extends StatelessWidget {
               Text(tr('💵 Pago en efectivo al profesional'), style: TextStyle(color: Colors.grey[600], fontSize: 13)),
             if (cita.pago == 'mensual')
               Text(tr('🗓 Convenio mensual'), style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+            if (cita.tipo == 'telemedicina' && propia && cita.salaAbre != null) ...[
+              const SizedBox(height: 12),
+              BotonEntrarVideo(cita: cita),
+            ],
             if (acciones != null) ...[
               const SizedBox(height: 12),
               acciones!,
@@ -190,6 +199,60 @@ class TarjetaCita extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Entrar a la consulta": se habilita solo cuando la sala está abierta
+/// (se revisa cada 30 s) y con un toque abre el video.
+class BotonEntrarVideo extends StatefulWidget {
+  final Cita cita;
+  const BotonEntrarVideo({super.key, required this.cita});
+  @override
+  State<BotonEntrarVideo> createState() => _BotonEntrarVideoState();
+}
+
+class _BotonEntrarVideoState extends State<BotonEntrarVideo> {
+  Timer? _reloj;
+
+  @override
+  void initState() {
+    super.initState();
+    _reloj = Timer.periodic(const Duration(seconds: 30), (_) { if (mounted) setState(() {}); });
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final abierta = widget.cita.salaAbierta;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFF97316),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+          onPressed: abierta
+              ? () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => ConsultaVideoScreen(cita: widget.cita)))
+              : null,
+          icon: const Text('🎥', style: TextStyle(fontSize: 18)),
+          label: Text(tr('Entrar a la consulta'),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        ),
+        if (!abierta)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(tr('Se habilita 10 minutos antes de tu hora.'),
+                style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+          ),
+      ],
     );
   }
 }

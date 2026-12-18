@@ -90,6 +90,9 @@ class Cita {
   // "Llegué": hora presencial de hoy, desde 1 h antes hasta el término
   final bool llegadaAbierta;
   final bool llegadaMarcada;
+  // Telemedicina: cuándo abre y cierra la sala (lo decide el servidor)
+  final DateTime? salaAbre;
+  final DateTime? salaCierra;
 
   Cita({
     required this.fecha,
@@ -113,7 +116,16 @@ class Cita {
     this.paquete,
     this.llegadaAbierta = false,
     this.llegadaMarcada = false,
+    this.salaAbre,
+    this.salaCierra,
   });
+
+  /// Telemedicina: la sala está abierta ahora (10 min antes hasta que se atiende o pasan 2 h).
+  bool get salaAbierta {
+    if (salaAbre == null || salaCierra == null) return false;
+    final ahora = DateTime.now();
+    return !ahora.isBefore(salaAbre!) && !ahora.isAfter(salaCierra!);
+  }
 
   factory Cita.fromJson(Map<String, dynamic> j) => Cita(
         fecha: j['fecha']?.toString() ?? '',
@@ -137,6 +149,8 @@ class Cita {
         paquete: j['paquete'] is Map<String, dynamic> ? j['paquete'] as Map<String, dynamic> : null,
         llegadaAbierta: (j['llegada'] is Map) && (j['llegada'] as Map)['abierta'] == true,
         llegadaMarcada: (j['llegada'] is Map) && (j['llegada'] as Map)['marcada'] == true,
+        salaAbre: (j['sala_video'] is Map) ? DateTime.tryParse('${(j['sala_video'] as Map)['abre']}') : null,
+        salaCierra: (j['sala_video'] is Map) ? DateTime.tryParse('${(j['sala_video'] as Map)['cierra']}') : null,
       );
 
   /// Día de la semana en inglés (como lo guarda el horario fijo): "monday".

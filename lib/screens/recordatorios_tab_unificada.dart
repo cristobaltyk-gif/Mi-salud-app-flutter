@@ -77,7 +77,7 @@ class _RecordatoriosTabUnificadaState extends State<RecordatoriosTabUnificada> {
     return [
       _SeccionHeader(icono: '🗓️', titulo: tr('Citas agendadas'), color: Color(0xFF1A3B8C)),
       const SizedBox(height: 8),
-      ..._horas.map((c) => TarjetaCita(cita: c, onActualizar: _cargarCitas)),
+      ..._horas.map((c) => TarjetaCita(cita: c, onActualizar: _cargarCitas, propia: widget.carpeta.esPropia)),
       const SizedBox(height: 12),
     ];
   }

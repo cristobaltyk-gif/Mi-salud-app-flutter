@@ -321,7 +321,7 @@ class _AgendaTabUnificadaState extends State<AgendaTabUnificada> {
               }
               return Column(
                 children: [
-                  ...citas.map((c) => TarjetaCita(cita: c, onActualizar: _cargar, acciones: _acciones(c))),
+                  ...citas.map((c) => TarjetaCita(cita: c, onActualizar: _cargar, acciones: _acciones(c), propia: widget.carpeta.esPropia)),
                   _fijos(),
                 ],
               );
