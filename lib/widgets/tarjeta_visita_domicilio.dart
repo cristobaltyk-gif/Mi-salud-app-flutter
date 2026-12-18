@@ -252,6 +252,12 @@ class _BotonEntrarVideoState extends State<BotonEntrarVideo> {
             child: Text(tr('Se habilita 10 minutos antes de tu hora.'),
                 style: TextStyle(color: Colors.grey[600], fontSize: 12)),
           ),
+        if (abierta && widget.cita.medicoAtrasado)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(tr('⏰ Médico atrasado'),
+                style: const TextStyle(color: Color(0xFF9A3412), fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
       ],
     );
   }
