@@ -93,7 +93,8 @@ class Cita {
   // Telemedicina: cuándo abre y cierra la sala (lo decide el servidor)
   final DateTime? salaAbre;
   final DateTime? salaCierra;
-  final bool medicoAtrasado; // pasó la hora y el médico no ha entrado (lo dice el servidor)
+  // Aviso de la consulta (lo dice el servidor): medico_atrasado | medico_en_otra | cerrada_atraso | ''
+  final String salaEstado;
 
   Cita({
     required this.fecha,
@@ -119,12 +120,12 @@ class Cita {
     this.llegadaMarcada = false,
     this.salaAbre,
     this.salaCierra,
-    this.medicoAtrasado = false,
+    this.salaEstado = '',
   });
 
   /// Telemedicina: la sala está abierta ahora (10 min antes hasta que se atiende o pasan 2 h).
   bool get salaAbierta {
-    if (salaAbre == null || salaCierra == null) return false;
+    if (salaAbre == null || salaCierra == null || salaEstado == 'cerrada_atraso') return false;
     final ahora = DateTime.now();
     return !ahora.isBefore(salaAbre!) && !ahora.isAfter(salaCierra!);
   }
@@ -153,7 +154,7 @@ class Cita {
         llegadaMarcada: (j['llegada'] is Map) && (j['llegada'] as Map)['marcada'] == true,
         salaAbre: (j['sala_video'] is Map) ? DateTime.tryParse('${(j['sala_video'] as Map)['abre']}') : null,
         salaCierra: (j['sala_video'] is Map) ? DateTime.tryParse('${(j['sala_video'] as Map)['cierra']}') : null,
-        medicoAtrasado: (j['sala_video'] is Map) && (j['sala_video'] as Map)['estado'] == 'medico_atrasado',
+        salaEstado: (j['sala_video'] is Map) ? '${(j['sala_video'] as Map)['estado'] ?? ''}' : '',
       );
 
   /// Día de la semana en inglés (como lo guarda el horario fijo): "monday".

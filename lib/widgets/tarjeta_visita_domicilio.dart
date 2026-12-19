@@ -215,6 +215,21 @@ class BotonEntrarVideo extends StatefulWidget {
 class _BotonEntrarVideoState extends State<BotonEntrarVideo> {
   Timer? _reloj;
 
+  /// Avisos de la consulta (los calcula el servidor). Cerrada por atraso: se reprograma
+  /// con "Cambiar" de la cita (el servidor la deja cambiar sin la regla de 24 h).
+  String _aviso(String estado) {
+    switch (estado) {
+      case 'medico_atrasado':
+        return tr('⏰ Médico atrasado');
+      case 'medico_en_otra':
+        return tr('⏳ El médico está atendiendo a otro paciente');
+      case 'cerrada_atraso':
+        return tr('❌ Se cerró tu consulta por atraso. Puedes reprogramarla (sin devolución).');
+      default:
+        return '';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -246,16 +261,16 @@ class _BotonEntrarVideoState extends State<BotonEntrarVideo> {
           label: Text(tr('Entrar a la consulta'),
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
         ),
-        if (!abierta)
+        if (!abierta && widget.cita.salaEstado != 'cerrada_atraso')
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(tr('Se habilita 10 minutos antes de tu hora.'),
                 style: TextStyle(color: Colors.grey[600], fontSize: 12)),
           ),
-        if (abierta && widget.cita.medicoAtrasado)
+        if (_aviso(widget.cita.salaEstado).isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(tr('⏰ Médico atrasado'),
+            child: Text(_aviso(widget.cita.salaEstado),
                 style: const TextStyle(color: Color(0xFF9A3412), fontSize: 13, fontWeight: FontWeight.w700)),
           ),
       ],
