@@ -95,6 +95,8 @@ class Cita {
   final DateTime? salaCierra;
   // Aviso de la consulta (lo dice el servidor): medico_atrasado | medico_en_otra | cerrada_atraso | ''
   final String salaEstado;
+  final bool pagoPendiente;   // videollamada sin pagar: no se puede entrar
+  final String? pagoUrl;
 
   Cita({
     required this.fecha,
@@ -121,11 +123,13 @@ class Cita {
     this.salaAbre,
     this.salaCierra,
     this.salaEstado = '',
+    this.pagoPendiente = false,
+    this.pagoUrl,
   });
 
   /// Telemedicina: la sala está abierta ahora (10 min antes hasta que se atiende o pasan 2 h).
   bool get salaAbierta {
-    if (salaAbre == null || salaCierra == null || salaEstado == 'cerrada_atraso') return false;
+    if (salaAbre == null || salaCierra == null || salaEstado == 'cerrada_atraso' || pagoPendiente) return false;
     final ahora = DateTime.now();
     return !ahora.isBefore(salaAbre!) && !ahora.isAfter(salaCierra!);
   }
@@ -155,6 +159,8 @@ class Cita {
         salaAbre: (j['sala_video'] is Map) ? DateTime.tryParse('${(j['sala_video'] as Map)['abre']}') : null,
         salaCierra: (j['sala_video'] is Map) ? DateTime.tryParse('${(j['sala_video'] as Map)['cierra']}') : null,
         salaEstado: (j['sala_video'] is Map) ? '${(j['sala_video'] as Map)['estado'] ?? ''}' : '',
+        pagoPendiente: (j['sala_video'] is Map) && (j['sala_video'] as Map)['pago_pendiente'] == true,
+        pagoUrl: (j['sala_video'] is Map) ? (j['sala_video'] as Map)['pago_url'] as String? : null,
       );
 
   /// Día de la semana en inglés (como lo guarda el horario fijo): "monday".

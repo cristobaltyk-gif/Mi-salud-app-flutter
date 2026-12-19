@@ -10,6 +10,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../i18n/idioma.dart';
 import '../services/agenda_service.dart';
 import '../screens/reserva_web_screen.dart';
@@ -261,7 +262,22 @@ class _BotonEntrarVideoState extends State<BotonEntrarVideo> {
           label: Text(tr('Entrar a la consulta'),
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
         ),
-        if (!abierta && widget.cita.salaEstado != 'cerrada_atraso')
+        if (widget.cita.pagoPendiente) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(tr('💳 Pago pendiente: debes pagar antes de poder entrar a la consulta.'),
+                style: const TextStyle(color: Color(0xFF9A3412), fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
+          if (widget.cita.pagoUrl != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: OutlinedButton(
+                onPressed: () => launchUrl(Uri.parse(widget.cita.pagoUrl!), mode: LaunchMode.inAppBrowserView),
+                child: Text(tr('Pagar')),
+              ),
+            ),
+        ],
+        if (!abierta && widget.cita.salaEstado != 'cerrada_atraso' && !widget.cita.pagoPendiente)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(tr('Se habilita 10 minutos antes de tu hora.'),
