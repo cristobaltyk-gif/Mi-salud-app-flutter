@@ -434,6 +434,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextButton(
                     onPressed: _cargando ? null : () {
                       Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ActivarCuentaScreen(recuperar: true)),
+                      );
+                    },
+                    child: Text(
+                      tr('¿Olvidaste tu clave?'),
+                      style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 14),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _cargando ? null : () {
+                      Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const ActivarCuentaScreen()),
                       );
                     },

@@ -134,6 +134,29 @@ class AuthService {
         tr('Si el RUT corresponde a una ficha registrada, se enviarán instrucciones al correo asociado.');
   }
 
+  /// POST /api/auth/recuperar — ¿Olvidaste tu clave?
+  /// Manda la llave del teléfono (si es de confianza el enlace llega directo al
+  /// correo de la ficha); si no, los últimos 4 dígitos del teléfono y el número
+  /// de la dirección de la ficha. La respuesta es siempre el mismo mensaje.
+  static Future<String> recuperarClave(String rut, {String? telefono4, String? numeroDireccion}) async {
+    final res = await http.post(
+      Uri.parse(AppConfig.recuperarClaveEndpoint),
+      headers: _headersJson,
+      body: jsonEncode({
+        'rut': rut,
+        'llave_dispositivo': await StorageService.obtenerLlave(),
+        if (telefono4 != null && telefono4.isNotEmpty) 'telefono4': telefono4,
+        if (numeroDireccion != null && numeroDireccion.isNotEmpty) 'numero_direccion': numeroDireccion,
+      }),
+    );
+    if (res.statusCode != 200) {
+      throw AuthException(res.statusCode, _detailDe(res));
+    }
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return body['mensaje'] ??
+        tr('Si tus datos coinciden, te llegará un correo con el enlace para crear tu nueva clave.');
+  }
+
   /// POST /api/auth/login
   /// Lanza AuthException con el detalle exacto:
   ///   404 → "RUT no registrado"

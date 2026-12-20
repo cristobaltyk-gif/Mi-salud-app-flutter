@@ -19,11 +19,15 @@ import '../config/rut.dart';
 import 'package:flutter/material.dart';
 import '../i18n/idioma.dart';
 import '../services/auth_service.dart';
+import '../services/storage_service.dart';
 
 class ActivarCuentaScreen extends StatefulWidget {
   final String? rutInicial;
+  /// ¿Olvidaste tu clave?: RUT y, si el teléfono no es de confianza, los
+  /// últimos 4 dígitos del teléfono y el número de la dirección de la ficha.
+  final bool recuperar;
 
-  const ActivarCuentaScreen({super.key, this.rutInicial});
+  const ActivarCuentaScreen({super.key, this.rutInicial, this.recuperar = false});
 
   @override
   State<ActivarCuentaScreen> createState() => _ActivarCuentaScreenState();
@@ -32,6 +36,9 @@ class ActivarCuentaScreen extends StatefulWidget {
 class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
   late final TextEditingController _rutController;
   final _emailController = TextEditingController();
+  final _telefonoController = TextEditingController();
+  final _numeroController = TextEditingController();
+  bool _confianza = false;   // teléfono de confianza: no se piden teléfono ni dirección
 
   bool _cargando = false;
   bool _enviado = false;
@@ -42,13 +49,53 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
   void initState() {
     super.initState();
     _rutController = TextEditingController(text: formatearRut(widget.rutInicial ?? ''));
+    if (widget.recuperar) {
+      StorageService.obtenerLlave().then((l) {
+        if (mounted) setState(() => _confianza = (l ?? '').isNotEmpty);
+      });
+    }
   }
 
   @override
   void dispose() {
     _rutController.dispose();
     _emailController.dispose();
+    _telefonoController.dispose();
+    _numeroController.dispose();
     super.dispose();
+  }
+
+  Future<void> _solicitarRecuperacion() async {
+    final rut = normalizarRut(_rutController.text);
+    if (rut.isEmpty) {
+      setState(() => _error = tr('Ingresa tu RUT'));
+      return;
+    }
+    final tel = _telefonoController.text.replaceAll(RegExp(r'\D'), '');
+    final numero = _numeroController.text.trim();
+    if (!_confianza && (tel.length != 4 || numero.isEmpty)) {
+      setState(() => _error = tr('Ingresa los últimos 4 dígitos de tu teléfono y el número de tu dirección'));
+      return;
+    }
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
+    try {
+      final mensaje = await AuthService.recuperarClave(rut,
+          telefono4: _confianza ? null : tel, numeroDireccion: _confianza ? null : numero);
+      if (!mounted) return;
+      setState(() {
+        _enviado = true;
+        _mensaje = mensaje;
+      });
+    } on AuthException catch (e) {
+      setState(() => _error = e.mensaje);
+    } catch (_) {
+      setState(() => _error = tr('No se pudo conectar. Revisa tu conexión a internet.'));
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
   }
 
   Future<void> _solicitarActivacion() async {
@@ -88,7 +135,7 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Activar mi cuenta'))),
+      appBar: AppBar(title: Text(widget.recuperar ? tr('Recuperar mi clave') : tr('Activar mi cuenta'))),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -97,8 +144,12 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
             children: [
               if (!_enviado) ...[
                 Text(
-                  tr('Ingresa tu RUT y tu correo. Te enviaremos un link para activar tu cuenta '
-                  '(si ya tienes ficha en un centro, llega al correo registrado ahí).'),
+                  widget.recuperar
+                      ? (_confianza
+                          ? tr('Ingresa tu RUT y te enviaremos un enlace al correo de tu ficha.')
+                          : tr('Para tu seguridad, confirma dos datos de tu ficha. Te enviaremos un enlace al correo registrado.'))
+                      : tr('Ingresa tu RUT y tu correo. Te enviaremos un link para activar tu cuenta '
+                          '(si ya tienes ficha en un centro, llega al correo registrado ahí).'),
                   style: TextStyle(color: Colors.grey[700]),
                 ),
                 const SizedBox(height: 24),
@@ -117,6 +168,34 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
                     border: OutlineInputBorder(),
                   ),
                 ),
+                if (widget.recuperar && !_confianza) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _telefonoController,
+                    keyboardType: TextInputType.number,
+                    maxLength: 4,
+                    decoration: InputDecoration(
+                      labelText: tr('Últimos 4 dígitos de tu teléfono'),
+                      hintText: '1234',
+                      prefixIcon: const Icon(Icons.phone_outlined),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _numeroController,
+                    maxLength: 8,
+                    onSubmitted: (_) => _solicitarRecuperacion(),
+                    decoration: InputDecoration(
+                      labelText: tr('Número de tu dirección'),
+                      hintText: '998',
+                      helperText: tr('Solo el número de la calle, como está en tu ficha.'),
+                      prefixIcon: const Icon(Icons.home_outlined),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+                if (!widget.recuperar) ...[
                 const SizedBox(height: 16),
                 TextField(
                   controller: _emailController,
@@ -130,6 +209,7 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
                     border: const OutlineInputBorder(),
                   ),
                 ),
+                ],
                 if (_error != null) ...[
                   const SizedBox(height: 16),
                   Container(
@@ -152,7 +232,7 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
                 ],
                 const SizedBox(height: 24),
                 FilledButton(
-                  onPressed: _cargando ? null : _solicitarActivacion,
+                  onPressed: _cargando ? null : (widget.recuperar ? _solicitarRecuperacion : _solicitarActivacion),
                   style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
                   child: _cargando
                       ? const SizedBox(
@@ -160,7 +240,7 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
                           width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : Text(tr('Enviar link de activación')),
+                      : Text(widget.recuperar ? tr('Recuperar mi clave') : tr('Enviar link de activación')),
                 ),
               ] else ...[
                 Icon(Icons.mark_email_read_outlined, size: 56, color: Colors.teal[700]),
@@ -172,8 +252,11 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  tr('Abre el link desde tu teléfono para confirmar tus datos y crear '
-                  'tu contraseña. Luego vuelve aquí e inicia sesión.'),
+                  widget.recuperar
+                      ? tr('Abre el enlace desde tu teléfono y crea tu nueva clave. '
+                          'Luego vuelve aquí e inicia sesión con ella.')
+                      : tr('Abre el link desde tu teléfono para confirmar tus datos y crear '
+                          'tu contraseña. Luego vuelve aquí e inicia sesión.'),
                   style: TextStyle(color: Colors.grey[600], fontSize: 13),
                   textAlign: TextAlign.center,
                 ),

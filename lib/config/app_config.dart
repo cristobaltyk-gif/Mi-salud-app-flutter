@@ -31,6 +31,7 @@ class AppConfig {
   static const String authBase = '$backendBaseUrl/api/auth';
   static const String loginEndpoint = '$authBase/login';
   static const String buscarRutEndpoint = '$authBase/buscar';
+  static const String recuperarClaveEndpoint = '$authBase/recuperar';   // ¿Olvidaste tu clave?
   static const String registroEndpoint = '$authBase/registro';
   static const String meEndpoint = '$authBase/me';
   static const String loginCodigoEndpoint = '$authBase/login/codigo';   // código del correo (teléfono nuevo)
