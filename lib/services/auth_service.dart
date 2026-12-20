@@ -118,11 +118,13 @@ class AuthService {
   /// activación. Respuesta siempre genérica, sin importar si el RUT
   /// existe o no — no se puede usar para enumerar pacientes.
   /// Devuelve el mensaje del backend para mostrarlo tal cual en la UI.
-  static Future<String> buscarRut(String rut) async {
+  /// El correo es necesario para el paciente nuevo (RUT sin ficha en el Portal):
+  /// ahí la invitación va a ese correo. Si ya tiene ficha, va al correo de la ficha.
+  static Future<String> buscarRut(String rut, {String? email}) async {
     final res = await http.post(
       Uri.parse(AppConfig.buscarRutEndpoint),
       headers: _headersJson,
-      body: jsonEncode({'rut': rut}),
+      body: jsonEncode({'rut': rut, if (email != null && email.isNotEmpty) 'email': email}),
     );
     if (res.statusCode != 200) {
       throw AuthException(res.statusCode, _detailDe(res));

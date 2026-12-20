@@ -1,5 +1,8 @@
 /// lib/screens/activar_cuenta_screen.dart — v2.0
 ///
+/// v2.1: pide también el correo, igual que la web del Portal. Sin él, a un
+/// paciente nuevo (RUT sin ficha en el Portal) no le llegaba ninguna invitación.
+///
 /// v2.0 (alineado con misalud-backend ya corregido — auditoría CRÍTICO-2):
 /// antes pedía RUT + email + contraseña en un solo paso y llamaba a
 /// POST /api/auth/activar, endpoint que ya no existe. Ahora solo pide
@@ -28,6 +31,7 @@ class ActivarCuentaScreen extends StatefulWidget {
 
 class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
   late final TextEditingController _rutController;
+  final _emailController = TextEditingController();
 
   bool _cargando = false;
   bool _enviado = false;
@@ -43,6 +47,7 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
   @override
   void dispose() {
     _rutController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
@@ -53,6 +58,11 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
       setState(() => _error = tr('Ingresa tu RUT'));
       return;
     }
+    final email = _emailController.text.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() => _error = tr('Ingresa tu correo'));
+      return;
+    }
 
     setState(() {
       _cargando = true;
@@ -60,7 +70,7 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
     });
 
     try {
-      final mensaje = await AuthService.buscarRut(rut);
+      final mensaje = await AuthService.buscarRut(rut, email: email);
       if (!mounted) return;
       setState(() {
         _enviado = true;
@@ -87,8 +97,8 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
             children: [
               if (!_enviado) ...[
                 Text(
-                  tr('Si tu médico ya creó tu ficha en MiSalud, ingresa tu RUT '
-                  'y te enviaremos un link de activación a tu correo registrado.'),
+                  tr('Ingresa tu RUT y tu correo. Te enviaremos un link para activar tu cuenta '
+                  '(si ya tienes ficha en un centro, llega al correo registrado ahí).'),
                   style: TextStyle(color: Colors.grey[700]),
                 ),
                 const SizedBox(height: 24),
@@ -100,12 +110,24 @@ class _ActivarCuentaScreenState extends State<ActivarCuentaScreen> {
                       _rutController.value = TextEditingValue(text: f, selection: TextSelection.collapsed(offset: f.length));
                     }
                   },
-                  onSubmitted: (_) => _solicitarActivacion(),
                   decoration: InputDecoration(
                     labelText: tr('RUT'),
                     hintText: '12.345.678-9',
                     prefixIcon: Icon(Icons.badge_outlined),
                     border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  onSubmitted: (_) => _solicitarActivacion(),
+                  decoration: InputDecoration(
+                    labelText: tr('Correo'),
+                    hintText: 'tucorreo@ejemplo.com',
+                    prefixIcon: const Icon(Icons.email_outlined),
+                    border: const OutlineInputBorder(),
                   ),
                 ),
                 if (_error != null) ...[

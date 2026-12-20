@@ -1,7 +1,7 @@
 /// lib/screens/agendar_screen.dart
 ///
 /// "Agendar hora": A domicilio | Presencial | Telemedicina | Dermatología online.
-/// Telemedicina: profesionales con horario de telemedicina (dermatología).
+/// Telemedicina: centros con telemedicina habilitada y profesionales con horario de telemedicina.
 /// Dermatología online: sin hora — el paciente envía fotos, paga y un
 /// dermatólogo le responde por correo (se abre la consulta online del centro).
 /// 1. Centros que ofrecen esa modalidad.
