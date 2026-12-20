@@ -95,7 +95,6 @@ class Cita {
   final DateTime? salaCierra;
   // Aviso de la consulta (lo dice el servidor): medico_atrasado | medico_en_otra | cerrada_atraso | ''
   final String salaEstado;
-  final bool pagoPendiente;   // videollamada sin pagar: no se puede entrar
   final String? pagoUrl;
 
   Cita({
@@ -123,7 +122,6 @@ class Cita {
     this.salaAbre,
     this.salaCierra,
     this.salaEstado = '',
-    this.pagoPendiente = false,
     this.pagoUrl,
   });
 
@@ -148,7 +146,9 @@ class Cita {
         puedeCambiar: j['puede_cambiar'] == true,
         puedeCancelar: j['puede_cancelar'] == true,
         motivo: j['motivo']?.toString() ?? '',
-        pagoPendiente: j['pago_pendiente'] == true,
+        // pago pendiente (también el de la videollamada: sin pagar no se puede entrar)
+        pagoPendiente: j['pago_pendiente'] == true ||
+            ((j['sala_video'] is Map) && (j['sala_video'] as Map)['pago_pendiente'] == true),
         seguimiento: j['seguimiento'] is Map<String, dynamic> ? j['seguimiento'] as Map<String, dynamic> : null,
         horaVer: j['hora_ver']?.toString() ?? (j['hora']?.toString() ?? '').split('#').first,
         sala: j['sala'] == true,
@@ -159,7 +159,6 @@ class Cita {
         salaAbre: (j['sala_video'] is Map) ? DateTime.tryParse('${(j['sala_video'] as Map)['abre']}') : null,
         salaCierra: (j['sala_video'] is Map) ? DateTime.tryParse('${(j['sala_video'] as Map)['cierra']}') : null,
         salaEstado: (j['sala_video'] is Map) ? '${(j['sala_video'] as Map)['estado'] ?? ''}' : '',
-        pagoPendiente: (j['sala_video'] is Map) && (j['sala_video'] as Map)['pago_pendiente'] == true,
         pagoUrl: (j['sala_video'] is Map) ? (j['sala_video'] as Map)['pago_url'] as String? : null,
       );
 
