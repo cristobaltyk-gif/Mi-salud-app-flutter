@@ -99,9 +99,36 @@ class _ReservaWebScreenState extends State<ReservaWebScreen> {
       case 'pagar':
         final url = Uri.tryParse(d['url']?.toString() ?? '');
         if (url != null && url.scheme == 'https' && url.host.endsWith('flow.cl')) {
-          _abrirFuera(url, esPago: true);
+          _avisarYPagar(url, d['reserva']);
         }
         break;
+    }
+  }
+
+  /// Antes de ir a pagar, se explica por qué: la hora queda apartada 30 minutos
+  /// y, en telemedicina, sin pago no se puede entrar a la consulta.
+  Future<void> _avisarYPagar(Uri url, dynamic reserva) async {
+    final telemedicina = reserva is Map && reserva['modalidad'] == 'telemedicina';
+    final ir = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('Paga para confirmar tu hora')),
+        content: Text(telemedicina
+            ? tr('Tu hora quedó apartada. Debes pagar antes de poder entrar a la consulta por videollamada. '
+                'Si no pagas en 30 minutos, la hora se libera.')
+            : tr('Tu hora quedó apartada. Si no pagas en 30 minutos, la hora se libera.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Pagar después'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Ir a pagar'))),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (ir == true) {
+      _abrirFuera(url, esPago: true);
+    } else {
+      Navigator.of(context).pop('reservado');
     }
   }
 

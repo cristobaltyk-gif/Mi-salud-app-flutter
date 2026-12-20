@@ -129,13 +129,20 @@ class TarjetaCita extends StatelessWidget {
     }
     final confirmada = cita.estado == 'confirmada';
     final porConfirmar = cita.estado == 'por_confirmar';
+    // Videollamada con pago pendiente: tocar la cita lleva a pagarla
+    final irAPagar = cita.pagoPendiente && cita.pagoUrl != null
+        ? () => launchUrl(Uri.parse(cita.pagoUrl!), mode: LaunchMode.inAppBrowserView)
+        : null;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: Color(0xFFBFDBFE)),
       ),
-      child: Padding(
+      child: InkWell(
+        onTap: irAPagar,
+        child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,6 +206,7 @@ class TarjetaCita extends StatelessWidget {
             ],
           ],
         ),
+      ),
       ),
     );
   }
